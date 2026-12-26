@@ -4,7 +4,7 @@ import { ContactData } from "../types";
 
 interface ContactProps {
   contactData: ContactData;
-  onAddConsultation: (consultation: { name: string; phone: string; message: string }) => void;
+  onAddConsultation: (consultation: { name: string; phone: string; message: string }) => void | Promise<unknown>;
 }
 
 export default function Contact({ contactData, onAddConsultation }: ContactProps) {
@@ -13,9 +13,11 @@ export default function Contact({ contactData, onAddConsultation }: ContactProps
   const [msg, setMsg] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setErrorMsg("");
     setIsSuccess(false);
 
@@ -34,19 +36,29 @@ export default function Contact({ contactData, onAddConsultation }: ContactProps
       return;
     }
 
-    onAddConsultation({
-      name: cleanName,
-      phone: cleanPhone,
-      message: msg.trim(),
-    });
-
-    setIsSuccess(true);
-    setName("");
-    setPhone("");
-    setMsg("");
-    setTimeout(() => {
-      setIsSuccess(false);
-    }, 6000);
+    setIsSubmitting(true);
+    try {
+      await onAddConsultation({
+        name: cleanName,
+        phone: cleanPhone,
+        message: msg.trim(),
+      });
+      setIsSuccess(true);
+      setName("");
+      setPhone("");
+      setMsg("");
+      setTimeout(() => {
+        setIsSuccess(false);
+      }, 6000);
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error && error.message
+          ? error.message
+          : "Không thể gửi yêu cầu tư vấn. Vui lòng kiểm tra kết nối và thử lại."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -202,10 +214,11 @@ export default function Contact({ contactData, onAddConsultation }: ContactProps
 
               <button
                 type="submit"
-                className="w-full h-11 bg-[#153020] hover:bg-[#8f2d24] text-white text-xs font-bold tracking-widest rounded-lg flex items-center justify-center space-x-2 shadow hover:shadow-lg transition-all duration-300 transform active:scale-98 cursor-pointer"
+                disabled={isSubmitting}
+                className="w-full h-11 bg-[#153020] hover:bg-[#8f2d24] disabled:opacity-70 disabled:cursor-wait text-white text-xs font-bold tracking-widest rounded-lg flex items-center justify-center space-x-2 shadow hover:shadow-lg transition-all duration-300 transform active:scale-98 cursor-pointer"
               >
                 <Send className="w-4 h-4 text-white" />
-                <span>GỬI ĐĂNG KÝ NGAY</span>
+                <span>{isSubmitting ? "ĐANG GỬI..." : "GỬI ĐĂNG KÝ NGAY"}</span>
               </button>
             </form>
           </div>

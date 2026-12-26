@@ -6,19 +6,21 @@ import { useOverlay } from "../utils/overlay";
 interface FooterProps {
   onNavigate: (section: string) => void;
   contactData: ContactData;
-  onAddConsultation?: (newConsult: { name: string; phone: string; message: string }) => void;
+  onAddConsultation?: (newConsult: { name: string; phone: string; message: string }) => void | Promise<unknown>;
 }
 
 export default function Footer({ onNavigate, contactData, onAddConsultation }: FooterProps) {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [activePolicy, setActivePolicy] = useState<"shipping" | "privacy" | "terms" | null>(null);
 
   // Lock page scroll while a policy sheet is open and close it on Escape.
   useOverlay(Boolean(activePolicy), () => setActivePolicy(null));
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
+    if (isSubmitting) return;
     setErrorMsg("");
     setSuccessMsg("");
     const cleaned = phoneNumber.replace(/[\s.\-()]/g, "").trim();
@@ -31,18 +33,29 @@ export default function Footer({ onNavigate, contactData, onAddConsultation }: F
       return;
     }
 
-    if (onAddConsultation) {
-      onAddConsultation({
-        name: "Yêu cầu từ chân trang",
-        phone: cleaned,
-        message: "Yêu cầu tư vấn nhanh gửi từ form chân trang (Footer) của trang web."
-      });
+    setIsSubmitting(true);
+    try {
+      if (onAddConsultation) {
+        await onAddConsultation({
+          name: "Yêu cầu từ chân trang",
+          phone: cleaned,
+          message: "Yêu cầu tư vấn nhanh gửi từ form chân trang (Footer) của trang web."
+        });
+      }
+      setSuccessMsg("Đăng ký thành công! Chúng tôi sẽ liên hệ tư vấn sớm nhất.");
+      setPhoneNumber("");
+      setTimeout(() => {
+        setSuccessMsg("");
+      }, 5000);
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error && error.message
+          ? error.message
+          : "Không thể gửi đăng ký. Vui lòng kiểm tra kết nối và thử lại."
+      );
+    } finally {
+      setIsSubmitting(false);
     }
-    setSuccessMsg("Đăng ký thành công! Chúng tôi sẽ liên hệ tư vấn sớm nhất.");
-    setPhoneNumber("");
-    setTimeout(() => {
-      setSuccessMsg("");
-    }, 5000);
   };
 
   const commitment1Title = contactData.commitment1Title || "CAM KẾT CHÍNH HÃNG";
@@ -261,9 +274,10 @@ export default function Footer({ onNavigate, contactData, onAddConsultation }: F
                 />
                 <button 
                   onClick={handleRegister}
-                  className="bg-[#8f2d24] hover:bg-[#aa392e] text-white text-xs font-semibold px-4.5 py-2 rounded-lg cursor-pointer transition-colors whitespace-nowrap"
+                  disabled={isSubmitting}
+                  className="bg-[#8f2d24] hover:bg-[#aa392e] disabled:opacity-60 disabled:cursor-wait text-white text-xs font-semibold px-4.5 py-2 rounded-lg cursor-pointer transition-colors whitespace-nowrap"
                 >
-                  ĐĂNG KÝ
+                  {isSubmitting ? "ĐANG GỬI..." : "ĐĂNG KÝ"}
                 </button>
               </div>
               {errorMsg && (

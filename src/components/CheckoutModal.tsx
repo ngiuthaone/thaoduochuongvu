@@ -9,7 +9,7 @@ interface CheckoutModalProps {
   onClose: () => void;
   cart: CartItem[];
   supportPhone?: string;
-  onOrderSuccess: (orderId: string, orderDetails: OrderDetails) => void;
+  onOrderSuccess: (orderId: string, orderDetails: OrderDetails) => void | Promise<unknown>;
   clearCart: () => void;
 }
 
@@ -33,9 +33,11 @@ function CheckoutModalContent({
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [orderTimeText, setOrderTimeText] = useState("");
   const [errorText, setErrorText] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Closing before submitting keeps the cart intact; closing after a successful order clears it.
   const handleClose = () => {
+    if (isSubmitting) return;
     if (isSubmitted) clearCart();
     onClose();
   };
@@ -51,9 +53,10 @@ function CheckoutModalContent({
     return num.toLocaleString("vi-VN") + "đ";
   };
 
-  const handleOrderSubmission = (e: FormEvent) => {
+  const handleOrderSubmission = async (e: FormEvent) => {
     e.preventDefault();
     setErrorText("");
+    if (isSubmitting) return;
 
     if (cart.length === 0) {
       setErrorText("Giỏ hàng của bạn đang trống. Vui lòng chọn sản phẩm trước khi đặt hàng.");
@@ -87,7 +90,6 @@ function CheckoutModalContent({
     const month = String(now.getMonth() + 1).padStart(2, "0");
     const year = now.getFullYear();
     const formattedTime = `${hours}:${minutes}, Ngày ${date}/${month}/${year}`;
-    setOrderTimeText(formattedTime);
 
     const newOrder: OrderDetails = {
       fullName: fullName.trim(),
@@ -105,8 +107,22 @@ function CheckoutModalContent({
       status: "preparing",
     };
 
-    setIsSubmitted(true);
-    onOrderSuccess(code, newOrder);
+    setIsSubmitting(true);
+    try {
+      // Only show the success invoice after the server has stored the order.
+      // This surfaces rate-limit or validation errors and keeps the cart intact for retry.
+      await onOrderSuccess(code, newOrder);
+      setOrderTimeText(formattedTime);
+      setIsSubmitted(true);
+    } catch (error) {
+      setErrorText(
+        error instanceof Error && error.message
+          ? error.message
+          : "Không thể gửi đơn hàng. Vui lòng kiểm tra kết nối và thử lại."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // Keep the submitted phone human-readable on the success screen (original spacing preserved)
@@ -131,7 +147,8 @@ function CheckoutModalContent({
         <button
           type="button"
           onClick={handleClose}
-          className="absolute right-3 sm:right-4 top-3 sm:top-4 p-2 rounded-full hover:bg-slate-100 text-slate-500 cursor-pointer z-20"
+          disabled={isSubmitting}
+          className="absolute right-3 sm:right-4 top-3 sm:top-4 p-2 rounded-full hover:bg-slate-100 text-slate-500 cursor-pointer disabled:opacity-40 disabled:cursor-wait z-20"
           aria-label="Đóng"
         >
           <X className="w-5 h-5" />
@@ -306,9 +323,10 @@ function CheckoutModalContent({
               {/* CTA button */}
               <button
                 type="submit"
-                className="w-full h-12 bg-[#8f2d24] hover:bg-[#aa392e] text-white text-xs font-bold tracking-widest rounded-lg flex items-center justify-center space-x-2 shadow hover:shadow-lg transition-all duration-300 transform active:scale-98 cursor-pointer"
+                disabled={isSubmitting}
+                className="w-full h-12 bg-[#8f2d24] hover:bg-[#aa392e] disabled:opacity-70 disabled:cursor-wait text-white text-xs font-bold tracking-widest rounded-lg flex items-center justify-center space-x-2 shadow hover:shadow-lg transition-all duration-300 transform active:scale-98 cursor-pointer"
               >
-                <span>XÁC NHẬN ĐẶT HÀNG</span>
+                <span>{isSubmitting ? "ĐANG GỬI ĐƠN HÀNG..." : "XÁC NHẬN ĐẶT HÀNG"}</span>
               </button>
             </form>
           ) : (

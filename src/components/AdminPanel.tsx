@@ -452,6 +452,7 @@ export default function AdminPanel({
     const cleanedPhone = inputPhone.trim();
     const cleanedPin = inputPin.trim();
 
+    let loginErrorMessage = "";
     try {
       const response = await fetch("/api/admin/login", {
         method: "POST",
@@ -461,6 +462,10 @@ export default function AdminPanel({
       });
 
       if (!response.ok) {
+        if (response.status === 429) {
+          const body = await response.json().catch(() => null);
+          loginErrorMessage = body?.error || "Quá nhiều lần thử đăng nhập. Vui lòng thử lại sau ít phút.";
+        }
         throw new Error("Invalid credentials");
       }
 
@@ -479,7 +484,7 @@ export default function AdminPanel({
       setInputPin("");
       showToast("Đăng nhập thành công!");
     } catch (_) {
-      setAuthError("Số điện thoại hoặc mã PIN đăng nhập không chính xác!");
+      setAuthError(loginErrorMessage || "Số điện thoại hoặc mã PIN đăng nhập không chính xác!");
     } finally {
       setIsLoggingIn(false);
     }

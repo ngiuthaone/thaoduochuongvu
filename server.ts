@@ -5,6 +5,11 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
 import "dotenv/config";
 import { createClient } from "@supabase/supabase-js";
 import { products as initialProducts, categories as initialCategories } from "./src/data.js";
+import {
+  createRateLimiter,
+  requireSameOrigin,
+  securityHeaders,
+} from "./serverSecurity.js";
 
 const DB_FILE = path.join(process.cwd(), "db.json");
 const SITE_STATE_ID = "main";
@@ -26,8 +31,18 @@ function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): P
 const ADMIN_SESSION_COOKIE = "huongvu_admin_session";
 const ADMIN_SESSION_HOURS = Number(process.env.ADMIN_SESSION_HOURS || 8);
 const IMAGE_BUCKET = process.env.SUPABASE_IMAGE_BUCKET || "site-images";
-const ADMIN_SESSION_SECRET =
-  process.env.ADMIN_SESSION_SECRET || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "dev-admin-session-secret";
+
+function getAdminSessionSecret(): string | null {
+  const configured =
+    process.env.ADMIN_SESSION_SECRET ||
+    process.env.SUPABASE_SECRET_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (configured) return configured;
+  // Fail closed in production rather than signing admin cookies with a public fallback.
+  if (process.env.NODE_ENV === "production") return null;
+  return "dev-admin-session-secret";
+}
+
 let imageBucketReady = false;
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
@@ -248,16 +263,55 @@ function getPublicDB(state: DBState): DBState {
   };
 }
 
+const ALLOWED_IMAGE_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+
 function parseDataUrlImage(value: string) {
   const match = value.match(/^data:([^;,]+)(;base64)?,(.*)$/);
   if (!match) return null;
 
-  const [, mimeType, isBase64, payload] = match;
+  const [, rawMimeType, isBase64, payload] = match;
+  const mimeType = rawMimeType.trim().toLowerCase();
+  // Only allow raster image types that we are willing to serve back verbatim.
+  if (!ALLOWED_IMAGE_MIME_TYPES.has(mimeType)) return null;
+
   const buffer = isBase64
     ? Buffer.from(payload, "base64")
     : Buffer.from(decodeURIComponent(payload), "utf-8");
 
   return { buffer, mimeType };
+}
+
+function isSafeImageRedirect(value: string): boolean {
+  return (value.startsWith("/") && !value.startsWith("//")) || /^https?:\/\//i.test(value);
+}
+
+function hasInvalidDataImage(value: unknown): boolean {
+  if (typeof value === "string") {
+    if (value.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(value);
+        if (Array.isArray(parsed)) return parsed.some(hasInvalidDataImage);
+      } catch {
+        // Not a JSON list; check the raw string below.
+      }
+    }
+    return value.startsWith("data:") && parseDataUrlImage(value) === null;
+  }
+  if (Array.isArray(value)) return value.some(hasInvalidDataImage);
+  return false;
+}
+
+function isValidPrice(value: unknown): boolean {
+  if (typeof value === "number") return Number.isFinite(value) && value >= 0;
+  if (typeof value === "string" && value.trim() !== "") {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed >= 0;
+  }
+  return false;
+}
+
+function formatVietnamTimestamp(): string {
+  return new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 }
 
 function getImageExtension(mimeType: string) {
@@ -488,15 +542,18 @@ function parseCookies(cookieHeader = "") {
 }
 
 function safeCompare(a: string, b: string) {
-  const left = Buffer.from(a);
-  const right = Buffer.from(b);
-  if (left.length !== right.length) return false;
+  // Hash both sides first so comparison time does not reveal the secret length.
+  const left = createHash("sha256").update(a).digest();
+  const right = createHash("sha256").update(b).digest();
   return timingSafeEqual(left, right);
 }
 
 function createAdminSession() {
+  const secret = getAdminSessionSecret();
+  if (!secret) return null;
+
   const expiresAt = Date.now() + ADMIN_SESSION_HOURS * 60 * 60 * 1000;
-  const token = Buffer.from(`${expiresAt}.${createHmac("sha256", ADMIN_SESSION_SECRET).update(String(expiresAt)).digest("base64url")}`).toString("base64url");
+  const token = Buffer.from(`${expiresAt}.${createHmac("sha256", secret).update(String(expiresAt)).digest("base64url")}`).toString("base64url");
   return { token, expiresAt };
 }
 
@@ -505,13 +562,16 @@ function getAdminSession(req: any) {
   const token = cookies[ADMIN_SESSION_COOKIE];
   if (!token) return null;
 
+  const secret = getAdminSessionSecret();
+  if (!secret) return null;
+
   try {
     const decoded = Buffer.from(token, "base64url").toString("utf8");
     const sep = decoded.lastIndexOf(".");
     if (sep <= 0) return null;
     const payload = decoded.slice(0, sep);
     const sig = decoded.slice(sep + 1);
-    const expected = createHmac("sha256", ADMIN_SESSION_SECRET).update(payload).digest("base64url");
+    const expected = createHmac("sha256", secret).update(payload).digest("base64url");
     if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
       return null;
     }
@@ -540,7 +600,11 @@ function setAdminCookie(res: any, token: string, expiresAt: number) {
 }
 
 function clearAdminCookie(res: any) {
-  res.setHeader("Set-Cookie", `${ADMIN_SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`);
+  const cookieParts = [`${ADMIN_SESSION_COOKIE}=`, "Path=/", "HttpOnly", "SameSite=Strict", "Max-Age=0"];
+  if (process.env.NODE_ENV === "production") {
+    cookieParts.push("Secure");
+  }
+  res.setHeader("Set-Cookie", cookieParts.join("; "));
 }
 
 function requireAdmin(req: any, res: any, next: any) {
@@ -635,8 +699,8 @@ function normalizePhoneNumber(value: string): string {
 }
 
 // Public order payloads are validated and rebuilt on the server so anonymous callers
-// cannot inject arbitrary fields or malformed records into the shared database.
-function buildPublicOrder(raw: unknown): { fullName: string; phoneNumber: string; address: string; note: string; items: { productId: string; name: string; quantity: number; price: number }[]; totalAmount: number; createdAt: string; status: "preparing" } | null {
+// cannot inject arbitrary fields, spoof prices, or write malformed records.
+function buildPublicOrder(raw: unknown, products: any[]): { fullName: string; phoneNumber: string; address: string; note: string; items: { productId: string; name: string; quantity: number; price: number }[]; totalAmount: number; createdAt: string; status: "preparing" } | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const input = raw as Record<string, unknown>;
 
@@ -649,20 +713,30 @@ function buildPublicOrder(raw: unknown): { fullName: string; phoneNumber: string
   const rawItems = Array.isArray(input.items) ? input.items : [];
   if (rawItems.length === 0 || rawItems.length > 100) return null;
 
+  const catalog = new Map<string, any>();
+  for (const product of products) {
+    if (product && typeof product === "object") catalog.set(String(product.id ?? ""), product);
+  }
+
   const items: { productId: string; name: string; quantity: number; price: number }[] = [];
   for (const rawItem of rawItems) {
     if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) return null;
     const item = rawItem as Record<string, unknown>;
     const productId = cleanText(item.productId, 100);
-    const name = cleanText(item.name, 200);
     const quantity = Math.floor(Number(item.quantity));
-    const price = Number(item.price);
-    if (!name || !Number.isFinite(quantity) || quantity < 1 || quantity > 99 || !Number.isFinite(price) || price < 0) return null;
+    if (!productId || !Number.isFinite(quantity) || quantity < 1 || quantity > 99) return null;
+
+    // Name and price always come from the server catalog, never from the client.
+    const product = catalog.get(productId);
+    const price = Number(product?.price);
+    const name = cleanText(product?.name, 200);
+    if (!product || !name || !Number.isFinite(price) || price < 0) return null;
+
     items.push({ productId, name, quantity, price: Math.round(price) });
   }
 
   const totalAmount = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const createdAt = cleanText(input.createdAt, 80) || new Date().toLocaleString("vi-VN");
+  const createdAt = formatVietnamTimestamp();
 
   return { fullName, phoneNumber, address, note, items, totalAmount, createdAt, status: "preparing" };
 }
@@ -677,11 +751,11 @@ function buildPublicConsultation(raw: unknown): { id: string; name: string; phon
   if (!name || !isValidPhoneNumber(phone)) return null;
 
   return {
-    id: cleanText(input.id, 60) || `CST-${Date.now()}`,
+    id: `CST-${Date.now()}-${randomBytes(2).toString("hex")}`,
     name,
     phone,
     message,
-    createdAt: cleanText(input.createdAt, 80) || new Date().toLocaleString("vi-VN"),
+    createdAt: formatVietnamTimestamp(),
     status: "pending",
   };
 }
@@ -693,21 +767,144 @@ type CreateAppOptions = {
 export async function createApp(options: CreateAppOptions = {}) {
   const app = express();
 
-  // Let's set request limits larger, as images are uploaded in base64 format.
-  app.use(express.json({ limit: "60mb" }));
-  app.use(express.urlencoded({ limit: "60mb", extended: true }));
+  app.disable("x-powered-by");
+
+  // On Vercel, X-Forwarded-For is overwritten by the platform with the real client IP.
+  // Self-hosted deployments behind a reverse proxy can opt in with TRUST_PROXY=<hops>.
+  const trustProxyHops = process.env.VERCEL === "1" ? 1 : Number(process.env.TRUST_PROXY || 0);
+  if (Number.isInteger(trustProxyHops) && trustProxyHops > 0) {
+    app.set("trust proxy", trustProxyHops);
+  }
+
+  app.use(securityHeaders);
+
+  // API responses are dynamic and may contain private admin data; never cache them.
+  // Image routes override this with their own public Cache-Control header.
+  app.use("/api", (_req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    next();
+  });
+
+  const loginIpLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    keyPrefix: "login-ip",
+    message: "Quá nhiều lần thử đăng nhập. Vui lòng thử lại sau ít phút.",
+  });
+  const loginAccountLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    keyPrefix: "login-account",
+    message: "Quá nhiều lần thử đăng nhập. Vui lòng thử lại sau ít phút.",
+    keyGenerator: (req) => {
+      const phone = typeof req.body?.phone === "string" ? req.body.phone.trim().slice(0, 32) : "";
+      return phone || null;
+    },
+  });
+  // Orders and consultations share one write budget per IP to stop form spam.
+  const publicWriteLimiter = createRateLimiter({
+    windowMs: 10 * 60 * 1000,
+    max: 10,
+    keyPrefix: "public-write",
+    message: "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau ít phút hoặc gọi hotline để được hỗ trợ.",
+  });
+  const adminWriteLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    max: 120,
+    keyPrefix: "admin-write",
+    message: "Quá nhiều thao tác quản trị. Vui lòng thử lại sau ít giây.",
+  });
+  const dataReadLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    max: 300,
+    keyPrefix: "data-read",
+    message: "Quá nhiều yêu cầu. Vui lòng thử lại sau ít giây.",
+  });
+  const imageReadLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    max: 600,
+    keyPrefix: "image-read",
+    message: "Quá nhiều yêu cầu hình ảnh. Vui lòng thử lại sau ít giây.",
+  });
+  const apiLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    max: 1200,
+    keyPrefix: "api",
+    message: "Quá nhiều yêu cầu. Vui lòng thử lại sau ít giây.",
+  });
+
+  app.use("/api", apiLimiter);
+
+  // Public form routes only need a small JSON body. Large base64 image payloads
+  // are accepted only for authenticated admin saves that actually need them.
+  const smallJsonParser = express.json({ limit: "1mb" });
+  const largeJsonParser = express.json({ limit: "60mb" });
+  const ADMIN_LARGE_BODY_PATHS = new Set([
+    "/api/products",
+    "/api/categories",
+    "/api/about_us",
+    "/api/contact",
+    "/api/hero_image",
+    "/api/set_orders",
+    "/api/set_consultations",
+    "/api/admin/restore_backup",
+  ]);
+  app.use((req, res, next) => {
+    const wantsLargeBody =
+      req.method === "POST" &&
+      ADMIN_LARGE_BODY_PATHS.has(req.path) &&
+      Boolean(getAdminSession(req));
+    (wantsLargeBody ? largeJsonParser : smallJsonParser)(req, res, next);
+  });
+  app.use(express.urlencoded({ limit: "1mb", extended: true }));
+
+  const ADMIN_MUTATION_PATHS = new Set([
+    "/api/admin/login",
+    "/api/admin/logout",
+    "/api/admin/restore_backup",
+    "/api/admin/upload_url",
+    "/api/products",
+    "/api/categories",
+    "/api/about_us",
+    "/api/contact",
+    "/api/hero_image",
+    "/api/set_orders",
+    "/api/set_consultations",
+    "/api/reset",
+    "/api/telegram/test",
+  ]);
+
+  // CSRF defense in depth + write throttling for admin mutations.
+  app.use((req, res, next) => {
+    if (req.method !== "POST" || !ADMIN_MUTATION_PATHS.has(req.path)) {
+      next();
+      return;
+    }
+    requireSameOrigin(req, res, (originError?: unknown) => {
+      if (originError) {
+        next(originError);
+        return;
+      }
+      if (req.path === "/api/admin/login" || req.path === "/api/admin/logout") {
+        next();
+        return;
+      }
+      adminWriteLimiter(req, res, next);
+    });
+  });
 
   app.get("/healthz", (_req, res) => {
     res.status(200).json({ ok: true });
   });
 
   // API Routes
-  app.get("/api/data", async (req, res) => {
+  app.get("/api/data", dataReadLimiter, async (req, res) => {
     const db = await loadDB();
+    res.setHeader("Vary", "Cookie");
     res.json(getAdminSession(req) ? db : getPublicDB(db));
   });
 
-  app.get("/api/hero-image/:index", async (req, res) => {
+  app.get("/api/hero-image/:index", imageReadLimiter, async (req, res) => {
     const index = Number(req.params.index || 0);
     const db = await loadDB();
     const images = getHeroImagesArray(db.heroImage);
@@ -719,6 +916,10 @@ export async function createApp(options: CreateAppOptions = {}) {
     }
 
     if (!image.startsWith("data:")) {
+      if (!isSafeImageRedirect(image)) {
+        res.status(400).send("Invalid image source");
+        return;
+      }
       res.redirect(image);
       return;
     }
@@ -734,7 +935,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.send(parsed.buffer);
   });
 
-  app.get("/api/product-image/:id/:index", async (req, res) => {
+  app.get("/api/product-image/:id/:index", imageReadLimiter, async (req, res) => {
     const index = Number(req.params.index || 0);
     const db = await loadDB();
     const product = db.products.find((item) => String(item.id) === req.params.id);
@@ -747,6 +948,10 @@ export async function createApp(options: CreateAppOptions = {}) {
     }
 
     if (!image.startsWith("data:")) {
+      if (!isSafeImageRedirect(image)) {
+        res.status(400).send("Invalid image source");
+        return;
+      }
       res.redirect(image);
       return;
     }
@@ -762,7 +967,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.send(parsed.buffer);
   });
 
-  app.get("/api/category-image/:id", async (req, res) => {
+  app.get("/api/category-image/:id", imageReadLimiter, async (req, res) => {
     const db = await loadDB();
     const category = db.categories.find((item) => String(item.id) === req.params.id);
     const image = category?.image;
@@ -773,6 +978,10 @@ export async function createApp(options: CreateAppOptions = {}) {
     }
 
     if (!image.startsWith("data:")) {
+      if (!isSafeImageRedirect(image)) {
+        res.status(400).send("Invalid image source");
+        return;
+      }
       res.redirect(image);
       return;
     }
@@ -788,7 +997,7 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.send(parsed.buffer);
   });
 
-  app.get("/api/static-image/:filename", (req, res) => {
+  app.get("/api/static-image/:filename", imageReadLimiter, (req, res) => {
     const filename = path.basename(req.params.filename);
     const imagePath = path.join(process.cwd(), "src", "assets", "images", filename);
 
@@ -801,8 +1010,9 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.sendFile(imagePath);
   });
 
-  app.post("/api/admin/login", (req, res) => {
-    const { phone, pin } = req.body || {};
+  app.post("/api/admin/login", loginIpLimiter, loginAccountLimiter, (req, res) => {
+    const phone = typeof req.body?.phone === "string" ? req.body.phone.trim().slice(0, 128) : "";
+    const pin = typeof req.body?.pin === "string" ? req.body.pin.trim().slice(0, 128) : "";
     const adminPhone = process.env.ADMIN_PHONE || (process.env.NODE_ENV === "production" ? "" : "0569315315");
     const adminPin = process.env.ADMIN_PIN || (process.env.NODE_ENV === "production" ? "" : "28082004");
 
@@ -811,8 +1021,16 @@ export async function createApp(options: CreateAppOptions = {}) {
       return;
     }
 
-    if (safeCompare(String(phone || "").trim(), adminPhone) && safeCompare(String(pin || "").trim(), adminPin)) {
+    // Evaluate both comparisons so the response does not reveal which field matched.
+    const phoneOk = safeCompare(phone, adminPhone);
+    const pinOk = safeCompare(pin, adminPin);
+    if (phoneOk && pinOk) {
       const session = createAdminSession();
+      if (!session) {
+        console.error("Admin session secret is not configured.");
+        res.status(500).json({ success: false, error: "Cấu hình phiên quản trị chưa đầy đủ." });
+        return;
+      }
       setAdminCookie(res, session.token, session.expiresAt);
       res.json({ success: true, expiresAt: session.expiresAt });
       return;
@@ -895,12 +1113,13 @@ export async function createApp(options: CreateAppOptions = {}) {
       }
 
       const { folder, filename, contentType } = req.body || {};
-      const mimeType = typeof contentType === "string" && contentType.startsWith("image/")
-        ? contentType
+      const normalizedMimeType = typeof contentType === "string" ? contentType.trim().toLowerCase() : "";
+      const mimeType = ALLOWED_IMAGE_MIME_TYPES.has(normalizedMimeType)
+        ? normalizedMimeType
         : null;
 
       if (!mimeType) {
-        res.status(400).json({ success: false, error: "Chỉ hỗ trợ tải lên file ảnh." });
+        res.status(400).json({ success: false, error: "Chỉ hỗ trợ tải lên file ảnh JPG, PNG, WEBP hoặc GIF." });
         return;
       }
 
@@ -930,12 +1149,25 @@ export async function createApp(options: CreateAppOptions = {}) {
   app.post("/api/products", requireAdmin, async (req, res) => {
     try {
       const { products } = req.body;
-      if (!Array.isArray(products)) {
-         res.status(400).json({ error: "Invalid products array" });
-         return;
+      const isPlainProduct = (product: any) =>
+        product &&
+        typeof product === "object" &&
+        !Array.isArray(product) &&
+        typeof product.id === "string" &&
+        product.id.trim() !== "" &&
+        typeof product.name === "string" &&
+        product.name.trim() !== "" &&
+        isValidPrice(product.price);
+      if (!Array.isArray(products) || products.length > 500 || !products.every(isPlainProduct)) {
+        res.status(400).json({ error: "Dữ liệu sản phẩm không hợp lệ." });
+        return;
       }
-      if (products.some((product: any) => product && (hasUnresolvedAdminImageProxy(product.image) || hasUnresolvedAdminImageProxy(product.images)))) {
+      if (products.some((product: any) => hasUnresolvedAdminImageProxy(product.image) || hasUnresolvedAdminImageProxy(product.images))) {
         res.status(400).json({ error: "Dữ liệu hình ảnh sản phẩm chưa đồng bộ. Vui lòng tải lại trang quản trị rồi thử lại." });
+        return;
+      }
+      if (products.some((product: any) => hasInvalidDataImage(product.image) || hasInvalidDataImage(product.images))) {
+        res.status(400).json({ error: "Định dạng hình ảnh sản phẩm không hợp lệ. Chỉ hỗ trợ JPG, PNG, WEBP hoặc GIF." });
         return;
       }
       const db = await loadDB();
@@ -950,12 +1182,24 @@ export async function createApp(options: CreateAppOptions = {}) {
   app.post("/api/categories", requireAdmin, async (req, res) => {
     try {
       const { categories } = req.body;
-      if (!Array.isArray(categories)) {
-         res.status(400).json({ error: "Invalid categories array" });
-         return;
+      const isPlainCategory = (category: any) =>
+        category &&
+        typeof category === "object" &&
+        !Array.isArray(category) &&
+        typeof category.id === "string" &&
+        category.id.trim() !== "" &&
+        typeof category.name === "string" &&
+        category.name.trim() !== "";
+      if (!Array.isArray(categories) || categories.length > 100 || !categories.every(isPlainCategory)) {
+        res.status(400).json({ error: "Dữ liệu danh mục không hợp lệ." });
+        return;
       }
-      if (categories.some((category: any) => category && hasUnresolvedAdminImageProxy(category.image))) {
+      if (categories.some((category: any) => hasUnresolvedAdminImageProxy(category.image))) {
         res.status(400).json({ error: "Dữ liệu hình ảnh danh mục chưa đồng bộ. Vui lòng tải lại trang quản trị rồi thử lại." });
+        return;
+      }
+      if (categories.some((category: any) => hasInvalidDataImage(category.image))) {
+        res.status(400).json({ error: "Định dạng hình ảnh danh mục không hợp lệ. Chỉ hỗ trợ JPG, PNG, WEBP hoặc GIF." });
         return;
       }
       const db = await loadDB();
@@ -970,7 +1214,7 @@ export async function createApp(options: CreateAppOptions = {}) {
   app.post("/api/about_us", requireAdmin, async (req, res) => {
     try {
       const { aboutUs } = req.body;
-      if (!aboutUs) {
+      if (!aboutUs || typeof aboutUs !== "object" || Array.isArray(aboutUs)) {
          res.status(400).json({ error: "Invalid aboutUs data" });
          return;
       }
@@ -986,7 +1230,7 @@ export async function createApp(options: CreateAppOptions = {}) {
   app.post("/api/contact", requireAdmin, async (req, res) => {
     try {
       const { contact } = req.body;
-      if (!contact) {
+      if (!contact || typeof contact !== "object" || Array.isArray(contact)) {
          res.status(400).json({ error: "Invalid contact data" });
          return;
       }
@@ -1010,6 +1254,10 @@ export async function createApp(options: CreateAppOptions = {}) {
         res.status(400).json({ error: "Dữ liệu ảnh bìa chưa đồng bộ. Vui lòng tải lại trang quản trị rồi thử lại." });
         return;
       }
+      if (hasInvalidDataImage(heroImage)) {
+        res.status(400).json({ error: "Định dạng ảnh bìa không hợp lệ. Chỉ hỗ trợ JPG, PNG, WEBP hoặc GIF." });
+        return;
+      }
       const db = await loadDB();
       db.heroImage = heroImage;
       const saved = await saveDB(db, { backup: true, label: "hero" });
@@ -1025,13 +1273,13 @@ export async function createApp(options: CreateAppOptions = {}) {
     res.json(db.orders);
   });
 
-  app.post("/api/orders", async (req, res) => {
-    const order = buildPublicOrder(req.body?.order);
+  app.post("/api/orders", publicWriteLimiter, async (req, res) => {
+    const db = await loadDB();
+    const order = buildPublicOrder(req.body?.order, db.products);
     if (!order) {
-      res.status(400).json({ success: false, error: "Invalid order data" });
+      res.status(400).json({ success: false, error: "Thông tin đơn hàng hoặc sản phẩm không hợp lệ." });
       return;
     }
-    const db = await loadDB();
     db.orders = [order, ...db.orders];
     await saveDB(db);
     void notifyTelegramNewOrder(order);
@@ -1041,7 +1289,11 @@ export async function createApp(options: CreateAppOptions = {}) {
   app.post("/api/set_orders", requireAdmin, async (req, res) => {
     try {
       const { orders } = req.body;
-      if (!Array.isArray(orders)) {
+      if (
+        !Array.isArray(orders) ||
+        orders.length > 10000 ||
+        orders.some((order: any) => !order || typeof order !== "object" || Array.isArray(order))
+      ) {
         res.status(400).json({ error: "Invalid orders array" });
         return;
       }
@@ -1054,10 +1306,10 @@ export async function createApp(options: CreateAppOptions = {}) {
     }
   });
 
-  app.post("/api/consultations", async (req, res) => {
+  app.post("/api/consultations", publicWriteLimiter, async (req, res) => {
     const consultation = buildPublicConsultation(req.body?.consultation);
     if (!consultation) {
-      res.status(400).json({ success: false, error: "Invalid consultation data" });
+      res.status(400).json({ success: false, error: "Thông tin đăng ký tư vấn không hợp lệ." });
       return;
     }
     const db = await loadDB();
@@ -1086,7 +1338,11 @@ export async function createApp(options: CreateAppOptions = {}) {
   app.post("/api/set_consultations", requireAdmin, async (req, res) => {
     try {
       const { consultations } = req.body;
-      if (!Array.isArray(consultations)) {
+      if (
+        !Array.isArray(consultations) ||
+        consultations.length > 10000 ||
+        consultations.some((item: any) => !item || typeof item !== "object" || Array.isArray(item))
+      ) {
         res.status(400).json({ error: "Invalid consultations array" });
         return;
       }
@@ -1109,6 +1365,10 @@ export async function createApp(options: CreateAppOptions = {}) {
     }
   });
 
+  app.use("/api", (_req, res) => {
+    res.status(404).json({ success: false, error: "API endpoint not found" });
+  });
+
   if (options.serveClient !== false) {
     // Vite middle-layer integration
     if (process.env.NODE_ENV !== "production") {
@@ -1126,6 +1386,32 @@ export async function createApp(options: CreateAppOptions = {}) {
       });
     }
   }
+
+  // Final error boundary: return JSON for malformed/oversized request bodies
+  // instead of Express' default HTML error page (which could expose stack traces).
+  app.use((err: any, _req: any, res: any, next: any) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+
+    const status = Number(err?.status || err?.statusCode || 0);
+    if (err?.type === "entity.too.large" || status === 413) {
+      res.status(413).json({ success: false, error: "Dữ liệu gửi lên quá lớn." });
+      return;
+    }
+    if (err?.type === "entity.parse.failed" || err instanceof SyntaxError) {
+      res.status(400).json({ success: false, error: "Dữ liệu JSON không hợp lệ." });
+      return;
+    }
+    if (err?.type === "charset.unsupported" || err?.type === "encoding.unsupported") {
+      res.status(415).json({ success: false, error: "Định dạng dữ liệu không được hỗ trợ." });
+      return;
+    }
+
+    console.error("Unhandled request error:", err);
+    res.status(500).json({ success: false, error: "Đã xảy ra lỗi máy chủ." });
+  });
 
   return app;
 }

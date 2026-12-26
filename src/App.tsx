@@ -261,7 +261,7 @@ export default function App() {
       });
   };
 
-  const handleAddConsultation = (newConsult: { name: string; phone: string; message: string }) => {
+  const handleAddConsultation = async (newConsult: { name: string; phone: string; message: string }) => {
     const freshConsult: ConsultationRequest = {
       id: "CST-" + Date.now(),
       name: newConsult.name,
@@ -270,17 +270,20 @@ export default function App() {
       createdAt: new Date().toLocaleString("vi-VN"),
       status: "pending"
     };
-    const updated = [freshConsult, ...consultations];
-    setConsultations(updated);
-    fetch("/api/consultations", {
+    const res = await fetch("/api/consultations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ consultation: freshConsult }),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("HTTP " + res.status);
-      })
-      .catch((err) => console.error("Error sending consultation to server:", err));
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      throw new Error(data?.error || "Không thể gửi yêu cầu tư vấn. Vui lòng thử lại.");
+    }
+    const savedConsult: ConsultationRequest = data?.consultation
+      ? { ...freshConsult, ...data.consultation }
+      : freshConsult;
+    setConsultations((current) => [savedConsult, ...current]);
+    return savedConsult;
   };
 
   const handleSetContactData = (newContact: ContactData) => {
@@ -373,17 +376,20 @@ export default function App() {
       });
   };
 
-  const handleAddOrder = (newOrder: OrderDetails) => {
-    setOrders((current) => [newOrder, ...current]);
-    fetch("/api/orders", {
+  const handleAddOrder = async (newOrder: OrderDetails) => {
+    const res = await fetch("/api/orders", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ order: newOrder }),
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("HTTP " + res.status);
-      })
-      .catch((err) => console.error("Error submitting order to backend:", err));
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      throw new Error(data?.error || "Không thể gửi đơn hàng. Vui lòng thử lại.");
+    }
+    // Trust the server-confirmed order (catalog price, ID, timestamp) in local state.
+    const savedOrder: OrderDetails = data?.order ? { ...newOrder, ...data.order } : newOrder;
+    setOrders((current) => [savedOrder, ...current]);
+    return savedOrder;
   };
 
   const handleSetHeroImage = (newImage: string) => {
@@ -436,6 +442,17 @@ export default function App() {
   useEffect(() => {
     safeSetItem("huongvu_cart", JSON.stringify(cart));
   }, [cart]);
+
+  // Keep multiple tabs of this browser in sync. The cart is per-browser
+  // (localStorage) and is never stored or shared on the server between visitors.
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== "huongvu_cart" && event.key !== null) return;
+      setCart(loadStoredCart());
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, []);
 
   // Keep cart items in sync with the latest catalog data (price/name/image updates from admin)
   useEffect(() => {
