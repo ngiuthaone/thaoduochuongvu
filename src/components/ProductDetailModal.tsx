@@ -76,16 +76,17 @@ function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailCo
           <X className="w-5 h-5" />
         </button>
 
-        <div className="bg-[#faf8f4] w-full rounded-2xl shadow-2xl border border-[#e6dfd3] max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] overflow-y-auto overscroll-contain">
-          {successMsg && (
-            <div className="sticky top-0 z-20 bg-[#153020] border-l-4 border-yellow-400 text-white font-sans text-xs px-4 py-3 shadow-lg flex items-center space-x-2">
-              <CheckCircle className="w-4 h-4 text-yellow-400 flex-shrink-0" />
-              <span>{successMsg}</span>
-            </div>
-          )}
+        <div className="bg-[#faf8f4] w-full rounded-2xl shadow-2xl border border-[#e6dfd3] max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] flex flex-col overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+            {successMsg && (
+              <div className="sticky top-0 z-20 bg-[#153020] border-l-4 border-yellow-400 text-white font-sans text-xs px-4 py-3 shadow-lg flex items-center space-x-2">
+                <CheckCircle className="w-4 h-4 text-yellow-400 flex-shrink-0" />
+                <span>{successMsg}</span>
+              </div>
+            )}
 
-          <div className="p-5 sm:p-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 items-start">
+            <div className="p-5 sm:p-8 pb-6 md:pb-8">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 items-start">
 
               {/* Product image gallery */}
               <div className="space-y-3 md:col-start-1 md:row-start-1">
@@ -151,7 +152,7 @@ function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailCo
               </div>
 
               {/* Right Column: Detailed Product Information */}
-              <div className="flex flex-col h-full justify-between space-y-6 md:col-start-2 md:row-start-1 md:row-span-2">
+              <div className="flex flex-col md:h-full md:justify-between md:space-y-6 md:col-start-2 md:row-start-1 md:row-span-2">
                 <div>
                   {/* Product Name & Badge */}
                   <div className="flex items-center space-x-2.5 mb-2">
@@ -196,8 +197,8 @@ function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailCo
                   </div>
                 </div>
 
-                {/* Action Buttons: Quantity, Add to Cart */}
-                <div className="border-t border-[#dfd4c0] pt-5">
+                {/* Action Buttons: Quantity, Add to Cart (desktop/tablet two-column layout) */}
+                <div className="hidden md:block border-t border-[#dfd4c0] pt-5">
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center space-y-3 sm:space-y-0 sm:space-x-4">
                     {/* Quantity adjustment buttons */}
                     <div className="flex items-center justify-between border border-[#c4bcae] rounded-lg bg-white h-11 w-full sm:w-36 shrink-0 overflow-hidden">
@@ -256,7 +257,49 @@ function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailCo
                   ))}
                 </ul>
               </div>
+            </div>
 
+              {/* Mobile-only note under the health benefits box */}
+              <div className="md:hidden flex items-center space-x-2 mt-5 text-[10px] text-slate-500 justify-center text-center">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />
+                <span>Sản phẩm thiên nhiên sấy hữu cơ đặc sản Tây Bắc, bồi bổ dài lâu.</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile sticky action bar — quantity + add to cart on one line at the bottom */}
+          <div className="md:hidden shrink-0 border-t border-[#dfd4c0] bg-[#faf8f4] px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-10px_24px_-18px_rgba(21,48,32,0.45)]">
+            <div className="flex items-center gap-2.5">
+              <div className="flex items-center justify-between border border-[#c4bcae] rounded-lg bg-white h-11 w-[104px] shrink-0 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={handleDecrement}
+                  aria-label="Giảm"
+                  className="h-full w-9 flex items-center justify-center text-[#153020] active:bg-[#faf6ee] text-lg font-bold cursor-pointer touch-manipulation"
+                >
+                  -
+                </button>
+                <span className="font-sans font-bold text-[#153020] text-sm select-none tabular-nums">
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleIncrement}
+                  aria-label="Tăng"
+                  className="h-full w-9 flex items-center justify-center text-[#153020] active:bg-[#faf6ee] text-lg font-bold cursor-pointer touch-manipulation"
+                >
+                  +
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={submitAddToCart}
+                className="flex-1 min-w-0 h-11 min-h-11 bg-[#153020] active:bg-[#8f2d24] hover:bg-[#8f2d24] text-[#faf6f0] text-[11px] min-[380px]:text-xs font-bold tracking-wide min-[380px]:tracking-wider rounded-lg flex items-center justify-center gap-1.5 shadow hover:shadow-lg transition-colors duration-200 cursor-pointer touch-manipulation whitespace-nowrap"
+              >
+                <ShoppingBag className="w-4 h-4 text-white flex-shrink-0" />
+                <span>THÊM VÀO GIỎ HÀNG</span>
+              </button>
             </div>
           </div>
         </div>
