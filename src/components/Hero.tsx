@@ -196,7 +196,6 @@ export default function Hero({ onExploreClick, heroImage, contactData }: HeroPro
       </div>
 
     </section>
-    <div className="h-14 sm:h-16 bg-[linear-gradient(180deg,#28451f_0%,#6f8a62_42%,#e5eadf_78%,#faf8f4_100%)]" aria-hidden="true" />
     </>
   );
 }
