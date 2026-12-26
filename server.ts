@@ -5,6 +5,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
 import "dotenv/config";
 import { createClient } from "@supabase/supabase-js";
 import { products as initialProducts, categories as initialCategories } from "./src/data.js";
+import { isOutOfStock } from "./src/utils/productStatus.js";
 import {
   createRateLimiter,
   requireSameOrigin,
@@ -698,20 +699,38 @@ function normalizePhoneNumber(value: string): string {
   return value.replace(/[\s.\-()]/g, "");
 }
 
+type PublicOrder = {
+  fullName: string;
+  phoneNumber: string;
+  address: string;
+  note: string;
+  items: { productId: string; name: string; quantity: number; price: number }[];
+  totalAmount: number;
+  createdAt: string;
+  status: "preparing";
+};
+
+type PublicOrderResult = {
+  order: PublicOrder | null;
+  outOfStockProduct?: string;
+};
+
 // Public order payloads are validated and rebuilt on the server so anonymous callers
-// cannot inject arbitrary fields, spoof prices, or write malformed records.
-function buildPublicOrder(raw: unknown, products: any[]): { fullName: string; phoneNumber: string; address: string; note: string; items: { productId: string; name: string; quantity: number; price: number }[]; totalAmount: number; createdAt: string; status: "preparing" } | null {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+// cannot inject arbitrary fields, spoof prices, order out-of-stock products, or write
+// malformed records.
+function buildPublicOrder(raw: unknown, products: any[]): PublicOrderResult {
+  const invalid: PublicOrderResult = { order: null };
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return invalid;
   const input = raw as Record<string, unknown>;
 
   const fullName = cleanText(input.fullName, 120);
   const phoneNumber = normalizePhoneNumber(cleanText(input.phoneNumber, 30));
   const address = cleanText(input.address, 300);
   const note = cleanText(input.note, 500);
-  if (!fullName || !address || !isValidPhoneNumber(phoneNumber)) return null;
+  if (!fullName || !address || !isValidPhoneNumber(phoneNumber)) return invalid;
 
   const rawItems = Array.isArray(input.items) ? input.items : [];
-  if (rawItems.length === 0 || rawItems.length > 100) return null;
+  if (rawItems.length === 0 || rawItems.length > 100) return invalid;
 
   const catalog = new Map<string, any>();
   for (const product of products) {
@@ -720,17 +739,21 @@ function buildPublicOrder(raw: unknown, products: any[]): { fullName: string; ph
 
   const items: { productId: string; name: string; quantity: number; price: number }[] = [];
   for (const rawItem of rawItems) {
-    if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) return null;
+    if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) return invalid;
     const item = rawItem as Record<string, unknown>;
     const productId = cleanText(item.productId, 100);
     const quantity = Math.floor(Number(item.quantity));
-    if (!productId || !Number.isFinite(quantity) || quantity < 1 || quantity > 99) return null;
+    if (!productId || !Number.isFinite(quantity) || quantity < 1 || quantity > 99) return invalid;
 
-    // Name and price always come from the server catalog, never from the client.
+    // Name, price and stock status always come from the server catalog, never from the client.
     const product = catalog.get(productId);
     const price = Number(product?.price);
     const name = cleanText(product?.name, 200);
-    if (!product || !name || !Number.isFinite(price) || price < 0) return null;
+    if (!product || !name || !Number.isFinite(price) || price < 0) return invalid;
+
+    if (isOutOfStock(product)) {
+      return { order: null, outOfStockProduct: name };
+    }
 
     items.push({ productId, name, quantity, price: Math.round(price) });
   }
@@ -738,7 +761,9 @@ function buildPublicOrder(raw: unknown, products: any[]): { fullName: string; ph
   const totalAmount = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const createdAt = formatVietnamTimestamp();
 
-  return { fullName, phoneNumber, address, note, items, totalAmount, createdAt, status: "preparing" };
+  return {
+    order: { fullName, phoneNumber, address, note, items, totalAmount, createdAt, status: "preparing" },
+  };
 }
 
 function buildPublicConsultation(raw: unknown): { id: string; name: string; phone: string; message: string; createdAt: string; status: "pending" } | null {
@@ -1275,11 +1300,19 @@ export async function createApp(options: CreateAppOptions = {}) {
 
   app.post("/api/orders", publicWriteLimiter, async (req, res) => {
     const db = await loadDB();
-    const order = buildPublicOrder(req.body?.order, db.products);
-    if (!order) {
+    const result = buildPublicOrder(req.body?.order, db.products);
+    if (!result.order) {
+      if (result.outOfStockProduct) {
+        res.status(409).json({
+          success: false,
+          error: `Sản phẩm "${result.outOfStockProduct}" tạm hết hàng. Vui lòng xóa sản phẩm này khỏi giỏ hàng và thử lại.`,
+        });
+        return;
+      }
       res.status(400).json({ success: false, error: "Thông tin đơn hàng hoặc sản phẩm không hợp lệ." });
       return;
     }
+    const order = result.order;
     db.orders = [order, ...db.orders];
     await saveDB(db);
     void notifyTelegramNewOrder(order);

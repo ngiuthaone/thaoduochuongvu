@@ -19,6 +19,7 @@ import AdminPanel from "./components/AdminPanel";
 import { Product, CartItem, OrderDetails, Category, AboutUsData, ContactData, ConsultationRequest } from "./types";
 import { products as initialProducts, categories as initialCategories } from "./data";
 import { getSearchScore } from "./utils/search";
+import { isOutOfStock } from "./utils/productStatus";
 import { Eye, ShieldCheck, Heart, User, Clock, ArrowRight, X, ShoppingCart } from "lucide-react";
 
 interface SiteDataState {
@@ -485,19 +486,24 @@ export default function App() {
 
   // Handle adding items to cart
   const handleAddToCart = (product: Product, quantity: number = 1) => {
+    // Always check the freshest catalog copy so a product that just went out of
+    // stock cannot be added from a stale card or detail modal.
+    const freshProduct = productsList.find((item) => item.id === product.id) || product;
+    if (isOutOfStock(freshProduct)) return;
+
     const safeQuantity = Math.max(1, Math.min(Math.floor(Number(quantity) || 1), MAX_CART_QUANTITY));
     setCart((prevCart) => {
-      const idx = prevCart.findIndex((item) => item.product.id === product.id);
+      const idx = prevCart.findIndex((item) => item.product.id === freshProduct.id);
       if (idx > -1) {
         const copy = [...prevCart];
         copy[idx] = {
           ...copy[idx],
-          product,
+          product: freshProduct,
           quantity: Math.min(copy[idx].quantity + safeQuantity, MAX_CART_QUANTITY),
         };
         return copy;
       } else {
-        return [...prevCart, { product, quantity: safeQuantity }];
+        return [...prevCart, { product: freshProduct, quantity: safeQuantity }];
       }
     });
 
@@ -506,8 +512,8 @@ export default function App() {
 
     // Show the confirmation inline at the top of the Cart Drawer (never floating over products)
     setAddedNotify({
-      message: `Đã thêm ${safeQuantity} × ${product.name} vào giỏ hàng thành công!`,
-      productId: product.id,
+      message: `Đã thêm ${safeQuantity} × ${freshProduct.name} vào giỏ hàng thành công!`,
+      productId: freshProduct.id,
     });
     if (addedNotifyTimer.current) window.clearTimeout(addedNotifyTimer.current);
     addedNotifyTimer.current = window.setTimeout(() => {
@@ -534,9 +540,12 @@ export default function App() {
     const safeQuantity = Math.min(Math.max(Math.floor(Number(quantity) || 0), 0), MAX_CART_QUANTITY);
     setCart((prevCart) =>
       prevCart
-        .map((item) =>
-          item.product.id === productId ? { ...item, quantity: safeQuantity } : item
-        )
+        .map((item) => {
+          if (item.product.id !== productId) return item;
+          // Out-of-stock lines can be reduced/removed, never increased.
+          if (isOutOfStock(item.product) && safeQuantity > item.quantity) return item;
+          return { ...item, quantity: safeQuantity };
+        })
         .filter((item) => item.quantity > 0)
     );
   };
@@ -601,6 +610,8 @@ export default function App() {
 
   // Proceed checkout helper
   const handleProceedCheckout = () => {
+    // Defense in depth: the drawer disables checkout while out-of-stock items exist.
+    if (cart.some((item) => isOutOfStock(item.product))) return;
     setIsCartOpen(false);
     setIsCheckoutOpen(true);
   };
@@ -748,6 +759,7 @@ export default function App() {
       {/* Detailed dialog modals */}
       <ProductDetailModal
         product={activeDetailProduct}
+        supportPhone={contactData.phone}
         onClose={() => setActiveDetailProduct(null)}
         onAddToCart={(p, q) => handleAddToCart(p, q)}
       />

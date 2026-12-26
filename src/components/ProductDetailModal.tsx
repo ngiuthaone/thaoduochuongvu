@@ -2,9 +2,11 @@ import { useState } from "react";
 import { X, CheckCircle, ShoppingBag, Info, AlertTriangle } from "lucide-react";
 import { Product } from "../types";
 import { useOverlay } from "../utils/overlay";
+import { isOutOfStock, OUT_OF_STOCK_DETAIL_MESSAGE } from "../utils/productStatus";
 
 interface ProductDetailModalProps {
   product: Product | null;
+  supportPhone?: string;
   onClose: () => void;
   onAddToCart: (product: Product, quantity: number) => void;
 }
@@ -13,15 +15,19 @@ const MAX_DETAIL_QUANTITY = 99;
 
 interface ProductDetailContentProps {
   product: Product;
+  supportPhone: string;
   onClose: () => void;
   onAddToCart: (product: Product, quantity: number) => void;
   key?: string;
 }
 
-function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailContentProps) {
+function ProductDetailContent({ product, supportPhone, onClose, onAddToCart }: ProductDetailContentProps) {
   const [quantity, setQuantity] = useState(1);
   const [successMsg, setSuccessMsg] = useState("");
   const [activeImgIndex, setActiveImgIndex] = useState(0);
+  const outOfStock = isOutOfStock(product);
+  const displaySupportPhone = supportPhone.trim() || "0569315315";
+  const supportPhoneHref = `tel:${displaySupportPhone.replace(/[^0-9+]/g, "")}`;
 
   // Lock background scroll while the detail sheet is open and allow Esc to close the top-most overlay.
   useOverlay(true, onClose);
@@ -30,15 +36,20 @@ function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailCo
     return num.toLocaleString("vi-VN") + "đ";
   };
 
-  const handleIncrement = () =>
+  const handleIncrement = () => {
+    if (outOfStock) return;
     setQuantity((prev) => Math.min(prev + 1, MAX_DETAIL_QUANTITY));
+  };
   const handleDecrement = () => {
+    if (outOfStock) return;
     if (quantity > 1) {
       setQuantity((prev) => prev - 1);
     }
   };
 
   const submitAddToCart = () => {
+    // Out-of-stock products must never enter the cart, even through stale UI callbacks.
+    if (outOfStock) return;
     onAddToCart(product, quantity);
     setSuccessMsg(`Đã thêm thành công ${quantity} sản phẩm vào giỏ hàng của bạn!`);
     setTimeout(() => {
@@ -70,7 +81,11 @@ function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailCo
           <X className="w-5 h-5" />
         </button>
 
-        <div className="bg-[#faf8f4] w-full rounded-2xl shadow-2xl border border-[#e6dfd3] max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] flex flex-col overflow-hidden">
+        <div
+          data-product-id={product.id}
+          data-stock-status={outOfStock ? "out-of-stock" : "in-stock"}
+          className="bg-[#faf8f4] w-full rounded-2xl shadow-2xl border border-[#e6dfd3] max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] flex flex-col overflow-hidden"
+        >
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
             {successMsg && (
               <div className="sticky top-0 z-20 bg-[#153020] border-l-4 border-yellow-400 text-white font-sans text-xs px-4 py-3 shadow-lg flex items-center space-x-2">
@@ -89,7 +104,9 @@ function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailCo
                     <img
                       src={productImages[activeImgIndex] || product.image}
                       alt={product.name}
-                      className="w-full h-full object-cover transition-all duration-300"
+                      className={`w-full h-full object-cover transition-all duration-300 ${
+                        outOfStock ? "grayscale opacity-75" : ""
+                      }`}
                       referrerPolicy="no-referrer"
                     />
 
@@ -162,6 +179,22 @@ function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailCo
                     {product.name}
                   </h3>
 
+                  {outOfStock && (
+                    <div role="status" className="mb-4 rounded-xl border border-slate-300 bg-slate-100 p-3.5 flex items-start gap-2.5">
+                      <AlertTriangle className="w-4 h-4 text-slate-600 mt-0.5 shrink-0" />
+                      <div className="font-sans text-xs leading-relaxed text-slate-700">
+                        <p className="font-bold uppercase tracking-wider text-slate-800">Sản phẩm tạm hết hàng</p>
+                        <p>
+                          {OUT_OF_STOCK_DETAIL_MESSAGE} Vui lòng liên hệ hotline{" "}
+                          <a href={supportPhoneHref} className="font-bold text-[#8f2d24] hover:underline whitespace-nowrap">
+                            {displaySupportPhone}
+                          </a>{" "}
+                          để được tư vấn.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
                   {/* Product Prices */}
                   <div className="flex items-baseline space-x-4 mb-4">
                     <span className="font-sans font-extrabold text-[#8f2d24] text-2xl">
@@ -195,11 +228,14 @@ function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailCo
                 <div className="hidden md:block border-t border-[#dfd4c0] pt-5">
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center space-y-3 sm:space-y-0 sm:space-x-4">
                     {/* Quantity adjustment buttons */}
-                    <div className="flex items-center justify-between border border-[#c4bcae] rounded-lg bg-white h-11 w-full sm:w-36 shrink-0 overflow-hidden">
+                    <div className={`flex items-center justify-between border border-[#c4bcae] rounded-lg bg-white h-11 w-full sm:w-36 shrink-0 overflow-hidden ${
+                      outOfStock ? "opacity-50" : ""
+                    }`}>
                       <button
                         type="button"
                         onClick={handleDecrement}
-                        className="h-full px-4 text-[#153020] hover:bg-[#faf6ee] text-lg font-bold cursor-pointer touch-manipulation"
+                        disabled={outOfStock}
+                        className="h-full px-4 text-[#153020] hover:bg-[#faf6ee] text-lg font-bold cursor-pointer disabled:cursor-not-allowed disabled:hover:bg-transparent touch-manipulation"
                         aria-label="Giảm"
                       >
                         -
@@ -210,7 +246,7 @@ function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailCo
                       <button
                         type="button"
                         onClick={handleIncrement}
-                        disabled={quantity >= MAX_DETAIL_QUANTITY}
+                        disabled={outOfStock || quantity >= MAX_DETAIL_QUANTITY}
                         className="h-full px-4 text-[#153020] hover:bg-[#faf6ee] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent text-lg font-bold cursor-pointer touch-manipulation"
                         aria-label="Tăng"
                       >
@@ -222,10 +258,25 @@ function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailCo
                     <button
                       type="button"
                       onClick={submitAddToCart}
-                      className="w-full sm:flex-1 h-11 min-h-11 shrink-0 bg-[#153020] hover:bg-[#8f2d24] text-[#faf6f0] text-xs font-bold tracking-wider rounded-lg flex items-center justify-center space-x-2 shadow hover:shadow-lg transition-all duration-300 transform active:scale-98 cursor-pointer touch-manipulation"
+                      disabled={outOfStock}
+                      aria-disabled={outOfStock}
+                      className={`w-full sm:flex-1 h-11 min-h-11 shrink-0 text-xs font-bold tracking-wider rounded-lg flex items-center justify-center space-x-2 transition-all duration-300 ${
+                        outOfStock
+                          ? "bg-slate-200 text-slate-500 cursor-not-allowed shadow-none"
+                          : "bg-[#153020] hover:bg-[#8f2d24] text-[#faf6f0] shadow hover:shadow-lg transform active:scale-98 cursor-pointer touch-manipulation"
+                      }`}
                     >
-                      <ShoppingBag className="w-4 h-4 text-white" />
-                      <span>THÊM VÀO GIỎ HÀNG</span>
+                      {outOfStock ? (
+                        <>
+                          <AlertTriangle className="w-4 h-4 text-slate-500" />
+                          <span>TẠM HẾT HÀNG</span>
+                        </>
+                      ) : (
+                        <>
+                          <ShoppingBag className="w-4 h-4 text-white" />
+                          <span>THÊM VÀO GIỎ HÀNG</span>
+                        </>
+                      )}
                     </button>
                   </div>
 
@@ -265,12 +316,15 @@ function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailCo
           {/* Mobile sticky action bar — quantity + add to cart on one line at the bottom */}
           <div className="md:hidden shrink-0 border-t border-[#dfd4c0] bg-[#faf8f4] px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-[0_-10px_24px_-18px_rgba(21,48,32,0.45)]">
             <div className="flex items-center gap-2.5">
-              <div className="flex items-center justify-between border border-[#c4bcae] rounded-lg bg-white h-11 w-[104px] shrink-0 overflow-hidden">
+              <div className={`flex items-center justify-between border border-[#c4bcae] rounded-lg bg-white h-11 w-[104px] shrink-0 overflow-hidden ${
+                outOfStock ? "opacity-50" : ""
+              }`}>
                 <button
                   type="button"
                   onClick={handleDecrement}
+                  disabled={outOfStock}
                   aria-label="Giảm"
-                  className="h-full w-9 flex items-center justify-center text-[#153020] active:bg-[#faf6ee] text-lg font-bold cursor-pointer touch-manipulation"
+                  className="h-full w-9 flex items-center justify-center text-[#153020] active:bg-[#faf6ee] disabled:cursor-not-allowed disabled:active:bg-transparent text-lg font-bold cursor-pointer touch-manipulation"
                 >
                   -
                 </button>
@@ -280,9 +334,9 @@ function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailCo
                 <button
                   type="button"
                   onClick={handleIncrement}
-                  disabled={quantity >= MAX_DETAIL_QUANTITY}
+                  disabled={outOfStock || quantity >= MAX_DETAIL_QUANTITY}
                   aria-label="Tăng"
-                  className="h-full w-9 flex items-center justify-center text-[#153020] active:bg-[#faf6ee] disabled:opacity-40 disabled:cursor-not-allowed text-lg font-bold cursor-pointer touch-manipulation"
+                  className="h-full w-9 flex items-center justify-center text-[#153020] active:bg-[#faf6ee] disabled:opacity-40 disabled:cursor-not-allowed disabled:active:bg-transparent text-lg font-bold cursor-pointer touch-manipulation"
                 >
                   +
                 </button>
@@ -291,10 +345,25 @@ function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailCo
               <button
                 type="button"
                 onClick={submitAddToCart}
-                className="flex-1 min-w-0 h-11 min-h-11 bg-[#153020] active:bg-[#8f2d24] hover:bg-[#8f2d24] text-[#faf6f0] text-[11px] min-[380px]:text-xs font-bold tracking-wide min-[380px]:tracking-wider rounded-lg flex items-center justify-center gap-1.5 shadow hover:shadow-lg transition-colors duration-200 cursor-pointer touch-manipulation whitespace-nowrap"
+                disabled={outOfStock}
+                aria-disabled={outOfStock}
+                className={`flex-1 min-w-0 h-11 min-h-11 text-[11px] min-[380px]:text-xs font-bold tracking-wide min-[380px]:tracking-wider rounded-lg flex items-center justify-center gap-1.5 transition-colors duration-200 whitespace-nowrap ${
+                  outOfStock
+                    ? "bg-slate-200 text-slate-500 cursor-not-allowed"
+                    : "bg-[#153020] active:bg-[#8f2d24] hover:bg-[#8f2d24] text-[#faf6f0] shadow hover:shadow-lg cursor-pointer touch-manipulation"
+                }`}
               >
-                <ShoppingBag className="w-4 h-4 text-white flex-shrink-0" />
-                <span>THÊM VÀO GIỎ HÀNG</span>
+                {outOfStock ? (
+                  <>
+                    <AlertTriangle className="w-4 h-4 text-slate-500 flex-shrink-0" />
+                    <span>TẠM HẾT HÀNG</span>
+                  </>
+                ) : (
+                  <>
+                    <ShoppingBag className="w-4 h-4 text-white flex-shrink-0" />
+                    <span>THÊM VÀO GIỎ HÀNG</span>
+                  </>
+                )}
               </button>
             </div>
           </div>
@@ -306,6 +375,7 @@ function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailCo
 
 export default function ProductDetailModal({
   product,
+  supportPhone = "0569315315",
   onClose,
   onAddToCart,
 }: ProductDetailModalProps) {
@@ -315,6 +385,7 @@ export default function ProductDetailModal({
     <ProductDetailContent
       key={product.id}
       product={product}
+      supportPhone={supportPhone}
       onClose={onClose}
       onAddToCart={onAddToCart}
     />

@@ -5,6 +5,7 @@ import {
   ChevronLeft, ChevronRight, Menu, TrendingUp, BarChart2, ArrowUp, ArrowDown, ExternalLink
 } from "lucide-react";
 import { Product, OrderDetails, Category, AboutUsData, ContactData, ConsultationRequest } from "../types";
+import { isOutOfStock } from "../utils/productStatus";
 
 type MaybePromise<T = void | boolean> = T | Promise<T>;
 
@@ -1816,7 +1817,14 @@ export default function AdminPanel({
                                   </div>
                                 </td>
                                 <td className="px-4 py-2.5 font-bold text-[#153020]">
-                                  {product.name}
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <span>{product.name}</span>
+                                    {isOutOfStock(product) && (
+                                      <span className="inline-flex items-center rounded bg-slate-200 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-600">
+                                        Tạm hết hàng
+                                      </span>
+                                    )}
+                                  </div>
                                 </td>
                                 <td className="px-4 py-2.5 text-slate-400 font-medium">
                                   {categories.find((c) => c.id === product.category)?.name || product.category}
@@ -1870,6 +1878,11 @@ export default function AdminPanel({
                                   </span>
                                   <h4 className="font-bold text-xs text-[#153020] uppercase leading-tight line-clamp-1">{product.name}</h4>
                                   <p className="font-bold text-sm text-[#8f2d24]">{formatVND(product.price)}</p>
+                                  {isOutOfStock(product) && (
+                                    <span className="inline-flex items-center rounded bg-slate-200 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-600">
+                                      Tạm hết hàng
+                                    </span>
+                                  )}
                                 </div>
                               </div>
                               
@@ -2009,7 +2022,7 @@ export default function AdminPanel({
 
                         <div>
                           <label className="block font-semibold text-slate-700 uppercase mb-1">
-                            Nhãn Tag hiển thị ở góc sản phẩm ở trang chủ
+                            Nhãn Tag / Trạng thái hiển thị ở góc sản phẩm ở trang chủ
                           </label>
                           <select
                             value={formBadge}
@@ -2019,8 +2032,12 @@ export default function AdminPanel({
                             <option value="mới">Mới (Màu đỏ sẫm)</option>
                             <option value="hot">HOT (Màu đỏ cam nổi bật, nhấp nháy)</option>
                             <option value="sắp cháy hàng">Sắp cháy hàng (Màu vàng sang trọng)</option>
+                            <option value="tạm hết hàng">Tạm hết hàng (Màu xám, khóa đặt hàng)</option>
                             <option value="không hiện">Không hiển thị (Ẩn nhãn tag)</option>
                           </select>
+                          <p className="text-[10px] text-slate-500 leading-relaxed">
+                            Chọn <strong>Tạm hết hàng</strong> để hiển thị nhãn xám, làm mờ ảnh và khóa nút thêm vào giỏ / đặt hàng trên toàn trang.
+                          </p>
                         </div>
 
                         <div className="flex items-center space-x-2.5 bg-[#fcfbf9] border border-[#eaddca] p-3 rounded-lg">

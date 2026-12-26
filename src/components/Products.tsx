@@ -1,27 +1,9 @@
 import { useState, useRef, useEffect } from "react";
-import { Leaf, ArrowRight, Eye, ShoppingCart, Filter, Search, X } from "lucide-react";
+import { Leaf, ArrowRight, AlertTriangle, Eye, ShoppingCart, Filter, Search, X } from "lucide-react";
 import { Product, Category } from "../types";
 import { matchesProductSearch } from "../utils/search";
+import { getProductBadge, isOutOfStock } from "../utils/productStatus";
 import { useOverlay } from "../utils/overlay";
-
-function getProductBadge(product: Product) {
-  if (product.badge === "không hiện") return null;
-  if (product.badge) {
-    const norm = product.badge.toLowerCase().trim();
-    if (norm === "hot") {
-      return { text: "HOT", bg: "bg-orange-500 animate-pulse" };
-    } else if (norm === "sắp cháy hàng") {
-      return { text: "Sắp cháy hàng", bg: "bg-amber-600 font-medium" };
-    } else if (norm === "mới") {
-      return { text: "MỚI", bg: "bg-[#8f2d24]" };
-    }
-    return { text: product.badge, bg: "bg-[#153020]" };
-  }
-  if (product.isNew) {
-    return { text: "MỚI", bg: "bg-[#8f2d24]" };
-  }
-  return null;
-}
 
 interface ProductsProps {
   onProductClick: (product: Product) => void;
@@ -230,11 +212,18 @@ export default function Products({
             >
               {visibleProducts.map((product: Product) => {
                 const badgeInfo = getProductBadge(product);
+                const outOfStock = isOutOfStock(product);
 
                 return (
                   <div
                     key={product.id}
-                    className="group relative flex flex-col bg-[#fdfcfa] border border-[#e8e1d2] hover:border-[#153020]/20 rounded-xl shadow-sm hover:shadow-lg transition-all duration-300 overflow-hidden"
+                    data-product-id={product.id}
+                    data-stock-status={outOfStock ? "out-of-stock" : "in-stock"}
+                    className={`group relative flex flex-col border rounded-xl shadow-sm transition-all duration-300 overflow-hidden ${
+                      outOfStock
+                        ? "bg-[#f5f4f2] border-[#dcd8d1] hover:border-slate-300"
+                        : "bg-[#fdfcfa] border-[#e8e1d2] hover:border-[#153020]/20 hover:shadow-lg"
+                    }`}
                   >
                     {/* Floating New Tag top-left */}
                     {badgeInfo && (
@@ -253,7 +242,9 @@ export default function Products({
                       <img
                         src={product.image}
                         alt={product.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        className={`w-full h-full object-cover transition-transform duration-500 ${
+                          outOfStock ? "grayscale opacity-75 group-hover:scale-100" : "group-hover:scale-105"
+                        }`}
                         referrerPolicy="no-referrer"
                       />
                       {/* Always-visible hint on touch screens; hover reveal on desktop */}
@@ -297,11 +288,27 @@ export default function Products({
                       </div>
                       
                       <button
+                        type="button"
                         onClick={() => onAddToCart(product)}
-                        className="bg-[#153020] hover:bg-[#8f2d24] text-white text-xs font-semibold py-2 px-3.5 rounded-lg flex items-center space-x-1 shadow-sm transition-all duration-300 transform cursor-pointer hover:-translate-y-0.5"
+                        disabled={outOfStock}
+                        aria-disabled={outOfStock}
+                        className={`text-xs font-semibold py-2 px-3.5 rounded-lg flex items-center space-x-1 shadow-sm transition-all duration-300 shrink-0 whitespace-nowrap ${
+                          outOfStock
+                            ? "bg-slate-200 text-slate-500 cursor-not-allowed shadow-none"
+                            : "bg-[#153020] hover:bg-[#8f2d24] text-white cursor-pointer transform hover:-translate-y-0.5"
+                        }`}
                       >
-                        <ShoppingCart className="w-3.5 h-3.5" />
-                        <span>MUA NGAY</span>
+                        {outOfStock ? (
+                          <>
+                            <AlertTriangle className="w-3.5 h-3.5" />
+                            <span>TẠM HẾT HÀNG</span>
+                          </>
+                        ) : (
+                          <>
+                            <ShoppingCart className="w-3.5 h-3.5" />
+                            <span>MUA NGAY</span>
+                          </>
+                        )}
                       </button>
                     </div>
                   </div>
@@ -418,10 +425,17 @@ export default function Products({
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
                   {modalFilteredProducts.map((product) => {
                     const badge = getProductBadge(product);
+                    const outOfStock = isOutOfStock(product);
                     return (
                       <div
                         key={product.id}
-                        className="bg-white rounded-2xl overflow-hidden border border-[#e8dfcf] hover:border-[#153020]/25 hover:shadow-xl transition-all duration-300 flex flex-col relative group"
+                        data-product-id={product.id}
+                        data-stock-status={outOfStock ? "out-of-stock" : "in-stock"}
+                        className={`rounded-2xl overflow-hidden border transition-all duration-300 flex flex-col relative group ${
+                          outOfStock
+                            ? "bg-[#f5f4f2] border-[#dcd8d1] hover:border-slate-300"
+                            : "bg-white border-[#e8dfcf] hover:border-[#153020]/25 hover:shadow-xl"
+                        }`}
                       >
                         {/* Image area — tap to view product details */}
                         <button
@@ -437,7 +451,9 @@ export default function Products({
                             src={product.image}
                             alt={product.name}
                             referrerPolicy="no-referrer"
-                            className="max-h-full max-w-full object-contain group-hover:scale-105 transition-transform duration-500 rounded-lg"
+                            className={`max-h-full max-w-full object-contain transition-transform duration-500 rounded-lg ${
+                              outOfStock ? "grayscale opacity-75" : "group-hover:scale-105"
+                            }`}
                           />
 
                           {/* Float Custom Badge */}
@@ -484,11 +500,27 @@ export default function Products({
                               </span>
                             </div>
                             <button
+                              type="button"
                               onClick={() => handleCatalogAddToCart(product)}
-                              className="bg-[#153020] hover:bg-[#8f2d24] text-white text-[10px] font-bold py-1.5 px-2.5 rounded-lg flex items-center space-x-1 shadow-sm transition-all duration-300 transform cursor-pointer hover:-translate-y-0.5"
+                              disabled={outOfStock}
+                              aria-disabled={outOfStock}
+                              className={`text-[10px] font-bold py-1.5 px-2.5 rounded-lg flex items-center space-x-1 shadow-sm transition-all duration-300 shrink-0 whitespace-nowrap ${
+                                outOfStock
+                                  ? "bg-slate-200 text-slate-500 cursor-not-allowed shadow-none"
+                                  : "bg-[#153020] hover:bg-[#8f2d24] text-white cursor-pointer transform hover:-translate-y-0.5"
+                              }`}
                             >
-                              <ShoppingCart className="w-3 h-3" />
-                              <span>MUA NGAY</span>
+                              {outOfStock ? (
+                                <>
+                                  <AlertTriangle className="w-3 h-3" />
+                                  <span>TẠM HẾT HÀNG</span>
+                                </>
+                              ) : (
+                                <>
+                                  <ShoppingCart className="w-3 h-3" />
+                                  <span>MUA NGAY</span>
+                                </>
+                              )}
                             </button>
                           </div>
                         </div>

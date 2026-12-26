@@ -1,8 +1,9 @@
 import { useState, FormEvent } from "react";
-import { X, CheckCircle, PhoneCall, Calendar, Receipt, Truck } from "lucide-react";
+import { X, CheckCircle, PhoneCall, Calendar, Receipt, Truck, AlertTriangle } from "lucide-react";
 import { CartItem, OrderDetails } from "../types";
 import { vietnamProvinces } from "../data/vietnam";
 import { useOverlay } from "../utils/overlay";
+import { isOutOfStock } from "../utils/productStatus";
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -44,8 +45,10 @@ function CheckoutModalContent({
 
   useOverlay(true, handleClose);
 
+  const unavailableItems = cart.filter((item) => isOutOfStock(item.product));
+  const hasUnavailable = unavailableItems.length > 0;
   const totalAmount = cart.reduce(
-    (sum, item) => sum + item.product.price * item.quantity,
+    (sum, item) => (isOutOfStock(item.product) ? sum : sum + item.product.price * item.quantity),
     0
   );
 
@@ -60,6 +63,13 @@ function CheckoutModalContent({
 
     if (cart.length === 0) {
       setErrorText("Giỏ hàng của bạn đang trống. Vui lòng chọn sản phẩm trước khi đặt hàng.");
+      return;
+    }
+
+    if (cart.some((item) => isOutOfStock(item.product))) {
+      setErrorText(
+        `Sản phẩm ${unavailableItems.map((item) => item.product.name).join(", ")} tạm hết hàng. Vui lòng xóa khỏi giỏ hàng và thử lại.`
+      );
       return;
     }
 
@@ -172,6 +182,15 @@ function CheckoutModalContent({
               {errorText && (
                 <div role="alert" className="bg-red-50 text-red-700 text-xs px-4 py-2.5 rounded-md border border-red-200 font-sans">
                   ⚠ {errorText}
+                </div>
+              )}
+
+              {hasUnavailable && (
+                <div role="alert" data-stock-warning className="flex items-start gap-2 bg-slate-100 text-slate-700 text-xs px-4 py-2.5 rounded-md border border-slate-300 font-sans leading-relaxed">
+                  <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-slate-600" />
+                  <span>
+                    <strong>{unavailableItems.map((item) => item.product.name).join(", ")}</strong> tạm hết hàng nên đơn hàng chưa thể gửi. Vui lòng đóng bảng này, mở giỏ hàng và xóa sản phẩm hết hàng để tiếp tục.
+                  </span>
                 </div>
               )}
 
@@ -292,12 +311,18 @@ function CheckoutModalContent({
                 </div>
 
                 <div className="max-h-24 overflow-y-auto space-y-1 text-xs text-[#3d4940] pr-1 font-sans">
-                  {cart.map((item) => (
-                    <div key={item.product.id} className="flex flex-col min-[390px]:flex-row min-[390px]:justify-between min-[390px]:items-center gap-0.5 py-1 border-b border-white/40">
-                      <span className="truncate max-w-full min-[390px]:max-w-[320px]">{item.product.name} ×{item.quantity}</span>
-                      <span className="font-semibold text-slate-700">{formatVND(item.product.price * item.quantity)}</span>
-                    </div>
-                  ))}
+                  {cart.map((item) => {
+                    const outOfStock = isOutOfStock(item.product);
+                    return (
+                      <div key={item.product.id} className="flex flex-col min-[390px]:flex-row min-[390px]:justify-between min-[390px]:items-center gap-0.5 py-1 border-b border-white/40">
+                        <span className={`truncate max-w-full min-[390px]:max-w-[320px] ${outOfStock ? "text-slate-400 line-through" : ""}`}>
+                          {item.product.name} ×{item.quantity}
+                          {outOfStock && <span className="ml-1.5 text-[9px] font-bold uppercase text-slate-500 no-underline">(Tạm hết hàng)</span>}
+                        </span>
+                        <span className={`font-semibold ${outOfStock ? "text-slate-400 line-through" : "text-slate-700"}`}>{formatVND(item.product.price * item.quantity)}</span>
+                      </div>
+                    );
+                  })}
                 </div>
 
                 <div className="pt-2 border-t border-[#dfd4c0]/50 space-y-1">
@@ -323,10 +348,22 @@ function CheckoutModalContent({
               {/* CTA button */}
               <button
                 type="submit"
-                disabled={isSubmitting}
-                className="w-full h-12 bg-[#8f2d24] hover:bg-[#aa392e] disabled:opacity-70 disabled:cursor-wait text-white text-xs font-bold tracking-widest rounded-lg flex items-center justify-center space-x-2 shadow hover:shadow-lg transition-all duration-300 transform active:scale-98 cursor-pointer"
+                disabled={isSubmitting || hasUnavailable}
+                className={`w-full h-12 text-xs font-bold tracking-widest rounded-lg flex items-center justify-center space-x-2 transition-all duration-300 ${
+                  hasUnavailable
+                    ? "bg-slate-300 text-slate-500 shadow-none cursor-not-allowed"
+                    : isSubmitting
+                      ? "bg-[#8f2d24] opacity-70 text-white shadow-none cursor-wait"
+                      : "bg-[#8f2d24] hover:bg-[#aa392e] text-white shadow hover:shadow-lg transform active:scale-98 cursor-pointer"
+                }`}
               >
-                <span>{isSubmitting ? "ĐANG GỬI ĐƠN HÀNG..." : "XÁC NHẬN ĐẶT HÀNG"}</span>
+                <span>
+                  {isSubmitting
+                    ? "ĐANG GỬI ĐƠN HÀNG..."
+                    : hasUnavailable
+                      ? "CÓ SẢN PHẨM TẠM HẾT HÀNG"
+                      : "XÁC NHẬN ĐẶT HÀNG"}
+                </span>
               </button>
             </form>
           ) : (

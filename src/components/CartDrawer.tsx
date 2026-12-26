@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
-import { X, Trash2, ShoppingBag, ArrowRight, Truck, CheckCircle } from "lucide-react";
+import { X, Trash2, ShoppingBag, ArrowRight, Truck, CheckCircle, AlertTriangle } from "lucide-react";
 import { CartItem } from "../types";
 import { useOverlay } from "../utils/overlay";
+import { isOutOfStock } from "../utils/productStatus";
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -45,8 +46,10 @@ export default function CartDrawer({
 
   if (!isOpen) return null;
 
+  const unavailableItems = cart.filter((item) => isOutOfStock(item.product));
+  const hasUnavailable = unavailableItems.length > 0;
   const totalAmount = cart.reduce(
-    (sum, item) => sum + item.product.price * item.quantity,
+    (sum, item) => (isOutOfStock(item.product) ? sum : sum + item.product.price * item.quantity),
     0
   );
 
@@ -123,14 +126,18 @@ export default function CartDrawer({
             ) : (
               cart.map((item) => {
                 const isJustAdded = addedNotice?.productId === item.product.id;
+                const outOfStock = isOutOfStock(item.product);
                 return (
                 <div
                   key={item.product.id}
                   data-cart-item={item.product.id}
-                  className={`flex items-center p-3 sm:p-3.5 rounded-xl shadow-sm hover:shadow-md transition-all duration-300 relative border ${
-                    isJustAdded
-                      ? "border-[#2f7d4f] ring-2 ring-[#2f7d4f]/15 bg-[#f6faf5]"
-                      : "border-[#e8dfcf] bg-white"
+                  data-stock-status={outOfStock ? "out-of-stock" : "in-stock"}
+                  className={`flex items-center p-3 sm:p-3.5 rounded-xl shadow-sm transition-all duration-300 relative border ${
+                    outOfStock
+                      ? "border-slate-300 bg-slate-100"
+                      : isJustAdded
+                        ? "border-[#2f7d4f] ring-2 ring-[#2f7d4f]/15 bg-[#f6faf5] shadow-md"
+                        : "border-[#e8dfcf] bg-white hover:shadow-md"
                   }`}
                 >
                   {/* Item Image */}
@@ -138,23 +145,31 @@ export default function CartDrawer({
                     <img
                       src={item.product.image}
                       alt={item.product.name}
-                      className="w-full h-full object-cover"
+                      className={`w-full h-full object-cover ${outOfStock ? "grayscale opacity-75" : ""}`}
                       referrerPolicy="no-referrer"
                     />
                   </div>
 
                   {/* Product Metadata & Action row */}
                   <div className="flex-1 min-w-0 pr-7">
-                    <h4 className="font-serif text-xs font-bold text-[#153020] truncate mb-0.5">
+                    <h4 className={`font-serif text-xs font-bold truncate mb-0.5 ${outOfStock ? "text-slate-500" : "text-[#153020]"}`}>
                       {item.product.name}
                     </h4>
-                    <p className="font-sans text-xs text-[#8f2d24] font-semibold mb-2">
+                    <p className={`font-sans text-xs font-semibold mb-1 ${outOfStock ? "text-slate-400 line-through" : "text-[#8f2d24]"}`}>
                       {formatVND(item.product.price)}
                     </p>
+                    {outOfStock && (
+                      <p className="mb-1.5 inline-flex items-center gap-1 rounded bg-slate-200 px-1.5 py-0.5 font-sans text-[9px] font-bold uppercase tracking-wider text-slate-600">
+                        <AlertTriangle className="w-2.5 h-2.5" />
+                        Tạm hết hàng
+                      </p>
+                    )}
 
                     {/* Quantity modifier controls */}
                     <div className="flex flex-col min-[390px]:flex-row min-[390px]:items-center gap-2 min-[390px]:gap-3">
-                      <div className="flex items-center border border-[#dfd4c0] rounded bg-white text-xs overflow-hidden h-7">
+                      <div className={`flex items-center border rounded bg-white text-xs overflow-hidden h-7 ${
+                        outOfStock ? "border-slate-300 opacity-60" : "border-[#dfd4c0]"
+                      }`}>
                         <button
                           onClick={() => {
                             if (item.quantity > 1) {
@@ -163,7 +178,8 @@ export default function CartDrawer({
                               onRemoveItem(item.product.id);
                             }
                           }}
-                          className="px-2.5 py-0.5 hover:bg-slate-50 font-bold"
+                          className="px-2.5 py-0.5 hover:bg-slate-50 font-bold cursor-pointer"
+                          aria-label={`Giảm số lượng ${item.product.name}`}
                         >
                           -
                         </button>
@@ -172,14 +188,16 @@ export default function CartDrawer({
                         </span>
                         <button
                           onClick={() => onUpdateQuantity(item.product.id, item.quantity + 1)}
-                          className="px-2.5 py-0.5 hover:bg-slate-50 font-bold"
+                          disabled={outOfStock}
+                          aria-label={`Tăng số lượng ${item.product.name}`}
+                          className="px-2.5 py-0.5 hover:bg-slate-50 font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent"
                         >
                           +
                         </button>
                       </div>
 
                       <span className="font-sans text-[11px] text-slate-400">
-                        Tổng: <span className="font-semibold text-slate-700">{formatVND(item.product.price * item.quantity)}</span>
+                        Tổng: <span className={`font-semibold ${outOfStock ? "text-slate-400 line-through" : "text-slate-700"}`}>{formatVND(item.product.price * item.quantity)}</span>
                       </span>
                     </div>
                   </div>
@@ -201,8 +219,24 @@ export default function CartDrawer({
           {/* Checkout Footer Block */}
           {cart.length > 0 && (
             <div className="border-t border-[#dfd4c0] bg-white p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4">
+              {hasUnavailable && (
+                <div
+                  role="alert"
+                  data-stock-warning
+                  className="flex items-start gap-2 rounded-lg border border-slate-300 bg-slate-100 px-3 py-2.5 font-sans text-[11px] leading-relaxed text-slate-700"
+                >
+                  <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-slate-600" />
+                  <span>
+                    <strong>{unavailableItems.map((item) => item.product.name).join(", ")}</strong> đang tạm hết hàng.
+                    Vui lòng xóa sản phẩm hết hàng khỏi giỏ để tiếp tục đặt hàng hoặc liên hệ hotline{" "}
+                    <a href={supportPhoneHref} className="font-bold text-[#8f2d24] hover:underline">{displaySupportPhone}</a>.
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between items-center text-sm font-sans">
-                <span className="text-[#a1b8aa]/40 font-bold">TẠM TÍNH:</span>
+                <span className="text-[#a1b8aa]/40 font-bold">
+                  {hasUnavailable ? "TẠM TÍNH (SẢN PHẨM CÒN HÀNG):" : "TẠM TÍNH:"}
+                </span>
                 <span className="text-xl font-bold font-serif text-[#153020] tracking-tight">{formatVND(totalAmount)}</span>
               </div>
               <div className="text-[11px] text-[#153020] flex items-start space-x-2 bg-[#eadecc]/30 px-3 py-2.5 rounded-lg border border-[#dfd4c0] leading-relaxed font-sans font-medium">
@@ -214,9 +248,16 @@ export default function CartDrawer({
 
               <button
                 onClick={onCheckout}
-                className="w-full h-12 bg-[#8f2d24] hover:bg-[#aa392e] text-white text-xs font-bold tracking-widest rounded-lg flex items-center justify-center space-x-2 shadow hover:shadow-lg transition-all duration-300 transform active:scale-98 cursor-pointer"
+                disabled={hasUnavailable}
+                aria-disabled={hasUnavailable}
+                data-cart-checkout
+                className={`w-full h-12 text-xs font-bold tracking-widest rounded-lg flex items-center justify-center space-x-2 transition-all duration-300 ${
+                  hasUnavailable
+                    ? "bg-slate-200 text-slate-500 cursor-not-allowed"
+                    : "bg-[#8f2d24] hover:bg-[#aa392e] text-white shadow hover:shadow-lg transform active:scale-98 cursor-pointer"
+                }`}
               >
-                <span>TIẾN HÀNH ĐẶT HÀNG</span>
+                <span>{hasUnavailable ? "KHÔNG THỂ ĐẶT HÀNG" : "TIẾN HÀNH ĐẶT HÀNG"}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

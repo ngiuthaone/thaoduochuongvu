@@ -13,7 +13,7 @@ export interface Product {
   usage: string;
   isNew?: boolean;
   isBestSeller?: boolean;
-  badge?: "mới" | "không hiện" | "hot" | "sắp cháy hàng" | string;
+  badge?: "mới" | "không hiện" | "hot" | "sắp cháy hàng" | "tạm hết hàng" | string;
   showOnLanding?: boolean;
 }
 

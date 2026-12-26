@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   Eye,
   PackageSearch,
   Search,
@@ -7,6 +8,7 @@ import {
   X,
 } from "lucide-react";
 import { Category, Product } from "../types";
+import { getProductBadge, isOutOfStock } from "../utils/productStatus";
 
 interface ProductsPageProps {
   products: Product[];
@@ -17,19 +19,6 @@ interface ProductsPageProps {
   onProductClick: (product: Product) => void;
   onAddToCart: (product: Product) => void;
   onCategoryChange: (categoryId: string) => void;
-}
-
-function getProductBadge(product: Product) {
-  if (product.badge === "không hiện") return null;
-  if (product.badge) {
-    const norm = product.badge.toLowerCase().trim();
-    if (norm === "hot") return { text: "HOT", bg: "bg-orange-500 animate-pulse" };
-    if (norm === "sắp cháy hàng") return { text: "Sắp cháy hàng", bg: "bg-amber-600 font-medium" };
-    if (norm === "mới") return { text: "MỚI", bg: "bg-[#8f2d24]" };
-    return { text: product.badge, bg: "bg-[#153020]" };
-  }
-  if (product.isNew) return { text: "MỚI", bg: "bg-[#8f2d24]" };
-  return null;
 }
 
 const formatVND = (num: number) => num.toLocaleString("vi-VN") + "đ";
@@ -182,10 +171,17 @@ export default function ProductsPage({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6">
               {filteredProducts.map((product) => {
                 const badge = getProductBadge(product);
+                const outOfStock = isOutOfStock(product);
                 return (
                   <article
                     key={product.id}
-                    className="group relative flex flex-col bg-white border border-[#e8dfcf] rounded-xl overflow-hidden shadow-sm hover:shadow-xl hover:border-[#153020]/25 transition-all duration-300"
+                    data-product-id={product.id}
+                    data-stock-status={outOfStock ? "out-of-stock" : "in-stock"}
+                    className={`group relative flex flex-col border rounded-xl overflow-hidden transition-all duration-300 ${
+                      outOfStock
+                        ? "bg-[#f5f4f2] border-[#dcd8d1] shadow-sm hover:border-slate-300"
+                        : "bg-white border-[#e8dfcf] shadow-sm hover:shadow-xl hover:border-[#153020]/25"
+                    }`}
                   >
                     <button
                       type="button"
@@ -196,7 +192,9 @@ export default function ProductsPage({
                       <img
                         src={product.image}
                         alt={product.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        className={`w-full h-full object-cover transition-transform duration-500 ${
+                          outOfStock ? "grayscale opacity-75" : "group-hover:scale-105"
+                        }`}
                         referrerPolicy="no-referrer"
                       />
                       {badge && (
@@ -242,10 +240,25 @@ export default function ProductsPage({
                         <button
                           type="button"
                           onClick={() => onAddToCart(product)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#153020] px-3 py-2 text-[11px] font-bold uppercase text-white hover:bg-[#8f2d24] transition-colors cursor-pointer shrink-0"
+                          disabled={outOfStock}
+                          aria-disabled={outOfStock}
+                          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-bold uppercase transition-colors shrink-0 whitespace-nowrap ${
+                            outOfStock
+                              ? "bg-slate-200 text-slate-500 cursor-not-allowed"
+                              : "bg-[#153020] text-white hover:bg-[#8f2d24] cursor-pointer"
+                          }`}
                         >
-                          <ShoppingCart className="w-3.5 h-3.5" />
-                          Mua ngay
+                          {outOfStock ? (
+                            <>
+                              <AlertTriangle className="w-3.5 h-3.5" />
+                              Tạm hết hàng
+                            </>
+                          ) : (
+                            <>
+                              <ShoppingCart className="w-3.5 h-3.5" />
+                              Mua ngay
+                            </>
+                          )}
                         </button>
                       </div>
                     </div>
