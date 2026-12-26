@@ -5,25 +5,25 @@ export const categories: Category[] = [
     id: "tra-thao-duoc",
     name: "TRÀ THẢO DƯỢC",
     tagline: "Thanh lọc cơ thể, tăng cường sức khỏe",
-    image: "/src/assets/images/category_tea_1781778559006.jpg",
+    image: "/api/static-image/category_tea_1781778559006.jpg",
   },
   {
     id: "re-thao-duoc",
     name: "RỄ THẢO DƯỢC",
     tagline: "Bồi bổ cơ thể, hỗ trợ điều trị",
-    image: "/src/assets/images/category_roots_1781778577888.jpg",
+    image: "/api/static-image/category_roots_1781778577888.jpg",
   },
   {
     id: "thao-duoc-ngam-ruou",
     name: "THẢO DƯỢC NGÂM RƯỢU",
     tagline: "Tăng cường sinh lực, bồi bổ sức khỏe",
-    image: "/src/assets/images/category_liquor_1781778591770.jpg",
+    image: "/api/static-image/category_liquor_1781778591770.jpg",
   },
   {
     id: "nam-duoc-lieu",
     name: "NẤM DƯỢC LIỆU",
     tagline: "Tăng cường miễn dịch, phòng chống bệnh tật",
-    image: "/src/assets/images/category_mushrooms_1781778605959.jpg",
+    image: "/api/static-image/category_mushrooms_1781778605959.jpg",
   },
 ];
 
@@ -35,7 +35,7 @@ export const products: Product[] = [
     price: 120000,
     rating: 0,
     reviewsCount: 0,
-    image: "/src/assets/images/product_atiso_tea_1781778642518.jpg",
+    image: "/api/static-image/product_atiso_tea_1781778642518.jpg",
     description: "Trà Atiso túi lọc cao cấp được chế biến từ những đóa hoa atiso tươi ngon nhất của vùng núi cao, đem đến vị ngọt thanh khiết, hỗ trợ mát gan, thải độc và mang lại giấc ngủ an giấc.",
     benefits: [
       "Thanh nhiệt, giải độc gan hiệu quả",
@@ -54,7 +54,7 @@ export const products: Product[] = [
     originalPrice: 1800000,
     rating: 0,
     reviewsCount: 0,
-    image: "/src/assets/images/product_sam_ngoc_linh_1781778655932.jpg",
+    image: "/api/static-image/product_sam_ngoc_linh_1781778655932.jpg",
     description: "Sâm Ngọc Linh - Quốc bảo Việt Nam, được đánh giá là một trong những loài sâm tốt nhất thế giới với hàm lượng saponin vượt trội. Sâm giúp điều hòa tim mạch, bồi bổ sinh lực tuyệt đối.",
     benefits: [
       "Tăng cường đề kháng, bổ sung nguồn năng lượng dồi dào",
@@ -74,7 +74,7 @@ export const products: Product[] = [
     originalPrice: 420000,
     rating: 0,
     reviewsCount: 0,
-    image: "/src/assets/images/product_saffron_1781778622356.jpg",
+    image: "/api/static-image/product_saffron_1781778622356.jpg",
     description: "Nhụy hoa nghệ tây (Saffron) organic cao cấp thu hoạch thủ công tại các đỉnh núi cao Tây Tạng. Thảo dược quý giá giúp làn da tươi sáng rạng ngời, cải thiện tâm trạng và đồng hồ sinh học cơ thể.",
     benefits: [
       "Đánh bay mất ngủ kinh niên, giúp giấc ngủ êm dịu",
@@ -92,7 +92,7 @@ export const products: Product[] = [
     price: 2500000,
     rating: 0,
     reviewsCount: 0,
-    image: "/src/assets/images/category_liquor_1781778591770.jpg",
+    image: "/api/static-image/category_liquor_1781778591770.jpg",
     description: "Bình rượu ngâm sâm ngọc linh và sâm đá tự nhiên trong cồn nếp sạch cao độ thượng hạng. Thiết kế bình thủy tinh sang trọng, là món quà quý giá thể hiện đẳng cấp cho gia chủ.",
     benefits: [
       "Tăng cường sinh lực, bổ thận tráng dương",
@@ -111,7 +111,7 @@ export const products: Product[] = [
     originalPrice: 550000,
     rating: 0,
     reviewsCount: 0,
-    image: "/src/assets/images/category_roots_1781778577888.jpg",
+    image: "/api/static-image/category_roots_1781778577888.jpg",
     description: "Tổng hợp các loại thảo dược ngâm rượu bổ dưỡng nhất Tây Bắc bao gồm: sâm đá, dâm dương hoắc, ba kích tím, nhục thung dung. Giúp bổ thận tráng dương mạnh gân cốt.",
     benefits: [
       "Bồi bổ sức khỏe toàn diện, tráng dương dồi dào",
@@ -129,7 +129,7 @@ export const products: Product[] = [
     price: 280000,
     rating: 0,
     reviewsCount: 0,
-    image: "/src/assets/images/category_mushrooms_1781778605959.jpg",
+    image: "/api/static-image/category_mushrooms_1781778605959.jpg",
     description: "Nấm Linh Chi tự nhiên khai thác tại rừng già Tây Bắc. Sản phẩm bảo đảm sấy thô nguyên tai, giữ nguyên vẹn lớp bào tử màu nâu bổ dưỡng bên trên bề mặt nấm.",
     benefits: [
       "Kích thích hệ thống miễn dịch hoạt động trơn tru",

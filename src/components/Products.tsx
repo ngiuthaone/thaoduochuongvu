@@ -210,7 +210,7 @@ export default function Products({
             {/* Horizontal Scroll wrapper */}
             <div 
               ref={scrollContainerRef}
-              className="grid grid-cols-[repeat(auto-fit,minmax(min(250px,100%),1fr))] gap-5 sm:gap-6 justify-center"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 sm:gap-6"
             >
               {visibleProducts.map((product: Product) => {
                 const badgeInfo = getProductBadge(product);

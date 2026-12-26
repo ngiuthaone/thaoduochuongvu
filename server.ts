@@ -94,13 +94,53 @@ function getDefaultDB(): DBState {
   };
 }
 
+function normalizeImagePath(value: unknown) {
+  if (typeof value !== "string") return value;
+  const legacyPrefix = "/src/assets/images/";
+  if (!value.startsWith(legacyPrefix)) return value;
+  const filename = value.slice(legacyPrefix.length).split("?")[0];
+  if (!filename) return value;
+  return `/api/static-image/${encodeURIComponent(filename)}`;
+}
+
+function normalizeHeroImagePath(value: unknown) {
+  if (typeof value !== "string") return value;
+  if (value.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) {
+        return JSON.stringify(parsed.map((item) => normalizeImagePath(item)));
+      }
+    } catch (err) {
+      console.warn("Failed to parse hero image list:", err);
+    }
+  }
+  return normalizeImagePath(value);
+}
+
+function normalizeProductImagePaths<T extends { image?: unknown; images?: unknown }>(product: T): T {
+  return {
+    ...product,
+    image: normalizeImagePath(product.image),
+    images: Array.isArray(product.images)
+      ? product.images.map((item) => normalizeImagePath(item))
+      : product.images,
+  };
+}
+
 function normalizeDB(parsed: Partial<DBState>): DBState {
   const defaults = getDefaultDB();
+  const products = Array.isArray(parsed.products) ? parsed.products : defaults.products;
+  const categories = Array.isArray(parsed.categories) ? parsed.categories : defaults.categories;
+  const heroImage = typeof parsed.heroImage === "string" ? parsed.heroImage : defaults.heroImage;
   return {
-    products: Array.isArray(parsed.products) ? parsed.products : defaults.products,
-    categories: Array.isArray(parsed.categories) ? parsed.categories : defaults.categories,
+    products: products.map((product) => normalizeProductImagePaths(product)),
+    categories: categories.map((category) => ({
+      ...category,
+      image: normalizeImagePath(category.image),
+    })),
     aboutUs: { ...defaults.aboutUs, ...(parsed.aboutUs || {}) },
-    heroImage: typeof parsed.heroImage === "string" ? parsed.heroImage : defaults.heroImage,
+    heroImage: normalizeHeroImagePath(heroImage),
     orders: Array.isArray(parsed.orders) ? parsed.orders : defaults.orders,
     contact: { ...defaults.contact, ...(parsed.contact || {}) },
     consultations: Array.isArray(parsed.consultations) ? parsed.consultations : defaults.consultations
@@ -352,7 +392,7 @@ async function loadDB(): Promise<DBState> {
   } catch (err) {
     console.error("Error reading db.json, returning defaults: ", err);
   }
-  return getDefaultDB();
+  return normalizeDB(getDefaultDB());
 }
 
 async function saveDB(state: DBState, options: { backup?: boolean; label?: string } = {}) {
@@ -943,7 +983,7 @@ export async function createApp(options: CreateAppOptions = {}) {
   app.post("/api/reset", requireAdmin, async (req, res) => {
     try {
       const freshDB = getDefaultDB();
-      const saved = await saveDB(freshDB, { backup: true, label: "reset" });
+      const saved = await saveDB(normalizeDB(freshDB), { backup: true, label: "reset" });
       res.json({ success: true, data: saved });
     } catch (error) {
       sendAdminSaveError(res, error, "Không thể khôi phục dữ liệu gốc.");
