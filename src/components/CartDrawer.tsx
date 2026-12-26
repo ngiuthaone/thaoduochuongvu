@@ -1,4 +1,5 @@
-import { X, Trash2, ShoppingBag, ArrowRight, Truck } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { X, Trash2, ShoppingBag, ArrowRight, Truck, CheckCircle } from "lucide-react";
 import { CartItem } from "../types";
 
 interface CartDrawerProps {
@@ -8,6 +9,8 @@ interface CartDrawerProps {
   onUpdateQuantity: (productId: string, quantity: number) => void;
   onRemoveItem: (productId: string) => void;
   onCheckout: () => void;
+  addedNotice?: { message: string; productId: string } | null;
+  onDismissAddedNotice?: () => void;
 }
 
 export default function CartDrawer({
@@ -17,7 +20,22 @@ export default function CartDrawer({
   onUpdateQuantity,
   onRemoveItem,
   onCheckout,
+  addedNotice,
+  onDismissAddedNotice,
 }: CartDrawerProps) {
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  // Bring the freshly added product into view (and highlight it) without covering anything
+  useEffect(() => {
+    if (!isOpen || !addedNotice || !listRef.current) return;
+    const item = Array.from(listRef.current.querySelectorAll<HTMLElement>("[data-cart-item]")).find(
+      (el) => el.dataset.cartItem === addedNotice.productId
+    );
+    if (item && typeof item.scrollIntoView === "function") {
+      item.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }, [isOpen, addedNotice]);
+
   if (!isOpen) return null;
 
   const totalAmount = cart.reduce(
@@ -55,8 +73,32 @@ export default function CartDrawer({
             </button>
           </div>
 
+          {/* Inline "just added" confirmation — sits in normal flow under the header, never covers items */}
+          {addedNotice && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="shrink-0 flex items-start gap-2.5 bg-[#eef6ee] border-b border-[#cddccb] px-4 sm:px-5 py-2.5 text-[#153020]"
+            >
+              <CheckCircle className="w-4 h-4 text-[#2f7d4f] flex-shrink-0 mt-0.5" />
+              <span className="font-sans text-[11px] sm:text-xs font-semibold leading-snug flex-1 min-w-0">
+                {addedNotice.message}
+              </span>
+              {onDismissAddedNotice && (
+                <button
+                  type="button"
+                  onClick={onDismissAddedNotice}
+                  className="p-0.5 -m-0.5 text-[#153020]/50 hover:text-[#153020] rounded transition-colors cursor-pointer flex-shrink-0"
+                  aria-label="Đóng thông báo"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Cart items list */}
-          <div className="flex-1 overflow-y-auto py-4 sm:py-6 px-3 sm:px-4 space-y-3 sm:space-y-4">
+          <div ref={listRef} className="flex-1 overflow-y-auto py-4 sm:py-6 px-3 sm:px-4 space-y-3 sm:space-y-4">
             {cart.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full text-center p-6 bg-white/40 rounded-xl border border-dashed border-[#dfd4c0] max-w-sm mx-auto my-6">
                 <ShoppingBag className="w-12 h-12 text-[#153020]/20 mb-3" />
@@ -72,10 +114,17 @@ export default function CartDrawer({
                 </button>
               </div>
             ) : (
-              cart.map((item) => (
+              cart.map((item) => {
+                const isJustAdded = addedNotice?.productId === item.product.id;
+                return (
                 <div
                   key={item.product.id}
-                  className="flex items-center bg-white border border-[#e8dfcf] p-3 sm:p-3.5 rounded-xl shadow-sm hover:shadow-md transition-shadow relative"
+                  data-cart-item={item.product.id}
+                  className={`flex items-center p-3 sm:p-3.5 rounded-xl shadow-sm hover:shadow-md transition-all duration-300 relative border ${
+                    isJustAdded
+                      ? "border-[#2f7d4f] ring-2 ring-[#2f7d4f]/15 bg-[#f6faf5]"
+                      : "border-[#e8dfcf] bg-white"
+                  }`}
                 >
                   {/* Item Image */}
                   <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden flex-shrink-0 bg-[#f4ece0] border border-[#e8dfcf] mr-3">
@@ -137,7 +186,8 @@ export default function CartDrawer({
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
-              ))
+                );
+              })
             )}
           </div>
 

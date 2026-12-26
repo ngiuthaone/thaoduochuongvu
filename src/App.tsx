@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect, useCallback, Dispatch, SetStateAction } from "react";
+import { useState, useEffect, useCallback, useRef, Dispatch, SetStateAction } from "react";
 import Header from "./components/Header";
 import Hero from "./components/Hero";
 import Categories from "./components/Categories";
@@ -18,7 +18,7 @@ import Footer from "./components/Footer";
 import AdminPanel from "./components/AdminPanel";
 import { Product, CartItem, OrderDetails, Category, AboutUsData, ContactData, ConsultationRequest } from "./types";
 import { products as initialProducts, categories as initialCategories } from "./data";
-import { Sparkles, Eye, ShieldCheck, Heart, User, Clock, ArrowRight, X, ShoppingCart } from "lucide-react";
+import { Eye, ShieldCheck, Heart, User, Clock, ArrowRight, X, ShoppingCart } from "lucide-react";
 
 interface SiteDataState {
   products?: Product[];
@@ -417,7 +417,8 @@ export default function App() {
   const [activeDetailProduct, setActiveDetailProduct] = useState<Product | null>(null);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const [addedNotify, setAddedNotify] = useState<string | null>(null);
+  const [addedNotify, setAddedNotify] = useState<{ message: string; productId: string } | null>(null);
+  const addedNotifyTimer = useRef<number | null>(null);
   const [currentRoute, setCurrentRoute] = useState(() => {
     if (typeof window === "undefined") return "/";
     return `${window.location.pathname}${window.location.search}`;
@@ -473,11 +474,29 @@ export default function App() {
     // Automatically open the Cart Drawer so the user can see their added items immediately!
     setIsCartOpen(true);
 
-    // Fire tiny alert notification
-    setAddedNotify(`Đã thêm ${quantity} × ${product.name} vào giỏ hàng thành công!`);
-    setTimeout(() => {
+    // Show the confirmation inline at the top of the Cart Drawer (never floating over products)
+    setAddedNotify({
+      message: `Đã thêm ${quantity} × ${product.name} vào giỏ hàng thành công!`,
+      productId: product.id,
+    });
+    if (addedNotifyTimer.current) window.clearTimeout(addedNotifyTimer.current);
+    addedNotifyTimer.current = window.setTimeout(() => {
       setAddedNotify(null);
+      addedNotifyTimer.current = null;
     }, 3000);
+  };
+
+  useEffect(() => () => {
+    if (addedNotifyTimer.current) window.clearTimeout(addedNotifyTimer.current);
+  }, []);
+
+  const handleCloseCart = () => {
+    setIsCartOpen(false);
+    if (addedNotifyTimer.current) {
+      window.clearTimeout(addedNotifyTimer.current);
+      addedNotifyTimer.current = null;
+    }
+    setAddedNotify(null);
   };
 
   // Modify quantities inside cart
@@ -667,22 +686,6 @@ export default function App() {
   return (
     <div className="bg-[#faf8f4] text-[#153020] min-h-screen font-sans antialiased selection:bg-[#8f2d24] selection:text-white overflow-x-hidden w-full relative">
       
-      {/* Toast Notification Alert when added to cart */}
-      {addedNotify && (
-        <div className="fixed top-24 right-4 z-[100] bg-[#153020]/95 backdrop-blur-md text-white border-l-4 border-yellow-400 rounded-lg p-4 shadow-xl shadow-[#153020]/20 flex items-center justify-between max-w-sm gap-4 transition-transform duration-300 transform translate-x-0 animate-bounce">
-          <div className="flex items-center space-x-3 text-xs sm:text-sm">
-            <Sparkles className="w-5 h-5 text-yellow-400 flex-shrink-0" />
-            <span className="font-sans font-semibold">{addedNotify}</span>
-          </div>
-          <button 
-            onClick={() => setAddedNotify(null)}
-            className="text-white/60 hover:text-white text-xs"
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
       {/* Primary Landing Page Header Header */}
       <Header
         cart={cart}
@@ -714,7 +717,9 @@ export default function App() {
       {/* Cart Drawer panel slide right */}
       <CartDrawer
         isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
+        onClose={handleCloseCart}
+        addedNotice={addedNotify}
+        onDismissAddedNotice={() => setAddedNotify(null)}
         cart={cart}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveItem}
