@@ -8,6 +8,21 @@ import { products as initialProducts, categories as initialCategories } from "./
 
 const DB_FILE = path.join(process.cwd(), "db.json");
 const SITE_STATE_ID = "main";
+const SUPABASE_READ_TIMEOUT_MS = Number(process.env.SUPABASE_READ_TIMEOUT_MS || 1500);
+const SUPABASE_RETRY_COOLDOWN_MS = Number(process.env.SUPABASE_RETRY_COOLDOWN_MS || 30000);
+let supabaseRetryAfter = 0;
+
+function withTimeout<T>(promise: PromiseLike<T>, ms: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise<T>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(message)), ms);
+    }),
+  ]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
 const ADMIN_SESSION_COOKIE = "huongvu_admin_session";
 const ADMIN_SESSION_HOURS = Number(process.env.ADMIN_SESSION_HOURS || 8);
 const IMAGE_BUCKET = process.env.SUPABASE_IMAGE_BUCKET || "site-images";
@@ -365,13 +380,18 @@ async function createSiteBackup(label = "auto") {
 }
 
 async function loadDB(): Promise<DBState> {
-  if (supabase) {
+  if (supabase && Date.now() >= supabaseRetryAfter) {
     try {
-      const { data, error } = await supabase
-        .from("site_state")
-        .select("data")
-        .eq("id", SITE_STATE_ID)
-        .maybeSingle();
+      const { data, error } = await withTimeout(
+        supabase
+          .from("site_state")
+          .select("data")
+          .eq("id", SITE_STATE_ID)
+          .maybeSingle(),
+        SUPABASE_READ_TIMEOUT_MS,
+        "Supabase read timed out"
+      );
+      supabaseRetryAfter = 0;
 
       if (error) throw error;
       if (data?.data) return normalizeDB(data.data as Partial<DBState>);
@@ -380,6 +400,7 @@ async function loadDB(): Promise<DBState> {
       await saveDB(defaults);
       return defaults;
     } catch (err) {
+      supabaseRetryAfter = Date.now() + SUPABASE_RETRY_COOLDOWN_MS;
       console.error("Error reading Supabase, falling back to db.json: ", err);
     }
   }

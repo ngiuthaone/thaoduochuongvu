@@ -47,6 +47,28 @@ const safeGetItem = (key: string): string | null => {
   }
 };
 
+const DEFAULT_HERO_IMAGE = "/api/static-image/hero_vietnam_mountains_new_1781779741604.jpg";
+
+function normalizeHeroImageValue(value: string): string {
+  if (!value) return value;
+  const normalizeOne = (item: unknown) => {
+    if (typeof item !== "string") return item;
+    const legacyPrefix = "/src/assets/images/";
+    return item.startsWith(legacyPrefix)
+      ? `/api/static-image/${encodeURIComponent(item.slice(legacyPrefix.length).split("?")[0])}`
+      : item;
+  };
+  if (value.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) return JSON.stringify(parsed.map(normalizeOne));
+    } catch {
+      return value;
+    }
+  }
+  return normalizeOne(value) as string;
+}
+
 const safeCacheHeroImage = (value: string) => {
   try {
     sessionStorage.setItem("huongvu_hero_image", value);
@@ -177,7 +199,10 @@ export default function App() {
 
   const [consultations, setConsultations] = useState<ConsultationRequest[]>([]);
 
-  const [heroImage, setHeroImage] = useState<string>(() => safeGetItem("huongvu_hero_image") || "");
+  const [heroImage, setHeroImage] = useState<string>(() => {
+    const cached = safeGetItem("huongvu_hero_image");
+    return cached ? normalizeHeroImageValue(cached) : DEFAULT_HERO_IMAGE;
+  });
 
   const [isAdminOpen, setIsAdminOpen] = useState(false);
 
@@ -190,8 +215,9 @@ export default function App() {
     if (data.categories) updateIfChanged(setCategoriesList, data.categories);
     if (data.aboutUs) updateIfChanged(setAboutUsData, data.aboutUs);
     if (data.heroImage) {
-      safeCacheHeroImage(data.heroImage);
-      updateIfChanged(setHeroImage, data.heroImage);
+      const normalizedHeroImage = normalizeHeroImageValue(data.heroImage);
+      safeCacheHeroImage(normalizedHeroImage);
+      updateIfChanged(setHeroImage, normalizedHeroImage);
     }
     if (data.orders) updateIfChanged(setOrders, data.orders);
     if (data.contact) updateIfChanged(setContactData, { ...defaultContact, ...data.contact });
