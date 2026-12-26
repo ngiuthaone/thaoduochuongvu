@@ -1,6 +1,233 @@
 {
   "products": [
     {
+      "id": "sam-cat-canh-1kg",
+      "name": "Sâm Cát Cánh 1kg – Ngâm Rượu, Mật Ong, Hầm Gà",
+      "category": "re-thao-duoc",
+      "price": 166000,
+      "rating": 0,
+      "reviewsCount": 0,
+      "image": "/api/static-image/sam_cat_canh_1kg_1.jpg",
+      "images": [
+        "/api/static-image/sam_cat_canh_1kg_1.jpg",
+        "/api/static-image/sam_cat_canh_1kg_2.jpg",
+        "/api/static-image/sam_cat_canh_1kg_3.jpg",
+        "/api/static-image/sam_cat_canh_1kg_4.jpg",
+        "/api/static-image/sam_cat_canh_1kg_5.jpg",
+        "/api/static-image/sam_cat_canh_1kg_6.jpg"
+      ],
+      "description": "Sâm cát cánh 1kg củ tươi, hương thơm nhẹ, thịt chắc, vị ngọt thanh. Sản phẩm bán chạy của nhà vườn, dùng được nhiều cách: ngâm rượu, ngâm mật ong, hầm gà, hầm tần hoặc đun nước uống hằng ngày.",
+      "benefits": [
+        "Bán chạy nhất tại Hương Thảo Mộc Núi Rừng",
+        "Củ tươi, thịt chắc, vị ngọt thanh",
+        "Ngâm rượu hoặc ngâm mật ong",
+        "Hầm gà, hầm tần bồi bổ",
+        "Đun nước uống hằng ngày"
+      ],
+      "usage": "Rửa sạch, thái lát vừa dùng. Ngâm mật ong/rượu: để thật ráo nước rồi ngâm. Hầm gà, hầm tần: cho sâm vào ninh cùng. Đun nước uống: thái lát, đun với nước 15–20 phút.",
+      "badge": "bán chạy",
+      "showOnLanding": true
+    },
+    {
+      "id": "tra-shan-tuyet-ban-lien",
+      "name": "Trà Shan Tuyết Bản Liền Bắc Hà 1kg",
+      "category": "tra-thao-duoc",
+      "price": 450000,
+      "rating": 0,
+      "reviewsCount": 0,
+      "image": "/api/static-image/tra_shan_tuyet_ban_lien_1.jpg",
+      "images": [
+        "/api/static-image/tra_shan_tuyet_ban_lien_1.jpg",
+        "/api/static-image/tra_shan_tuyet_ban_lien_2.jpg",
+        "/api/static-image/tra_shan_tuyet_ban_lien_3.jpg",
+        "/api/static-image/tra_shan_tuyet_ban_lien_4.jpg",
+        "/api/static-image/tra_shan_tuyet_ban_lien_5.jpg",
+        "/api/static-image/tra_shan_tuyet_ban_lien_6.jpg",
+        "/api/static-image/tra_shan_tuyet_ban_lien_7.jpg",
+        "/api/static-image/tra_shan_tuyet_ban_lien_8.jpg"
+      ],
+      "description": "Trà Shan Tuyết cổ thụ Bản Liền, Bắc Hà – Lào Cai, được hái từ những cây chè cổ thụ vùng cao. Trà có hương thơm mùi cỏ sớm, vị chát đậm nhưng êm, hậu ngọt thanh, rất đáng thưởng thức.",
+      "benefits": [
+        "Trà Shan Tuyết cổ thụ Bản Liền",
+        "Hương thơm mùi cỏ sớm đặc trưng",
+        "Vị chát đậm, êm dịu, hậu ngọt",
+        "Đặc sản vùng cao Bắc Hà – Lào Cai",
+        "Đóng gói 1kg tiện pha hằng ngày"
+      ],
+      "usage": "Dùng khoảng 5–7g trà với 150–200ml nước 90–95°C. Hãm 30–60 giây rồi rót ra, có thể hãm lại 3–4 lần.",
+      "badge": "không hiện",
+      "showOnLanding": true
+    },
+    {
+      "id": "tam-that-bac-24-cu",
+      "name": "Tam Thất Bắc 24 Củ/kg",
+      "category": "re-thao-duoc",
+      "price": 1679000,
+      "rating": 0,
+      "reviewsCount": 0,
+      "image": "/api/static-image/tam_that_bac_24_cu_1.jpg",
+      "images": [
+        "/api/static-image/tam_that_bac_24_cu_1.jpg",
+        "/api/static-image/tam_that_bac_24_cu_2.jpg",
+        "/api/static-image/tam_that_bac_24_cu_3.jpg",
+        "/api/static-image/tam_that_bac_24_cu_4.jpg",
+        "/api/static-image/tam_that_bac_24_cu_5.jpg",
+        "/api/static-image/tam_that_bac_24_cu_6.jpg"
+      ],
+      "description": "Tam thất bắc khô loại 24 củ/kg – củ lớn, chắc, chất lượng tuyển chọn. Củ tam thất thơm đặc trưng, thích hợp hầm gà, hãm trà, ngâm mật ong hoặc xay bột dùng dần.",
+      "benefits": [
+        "Loại 24 củ/kg, củ lớn, chắc",
+        "Tam thất bắc khô nguyên củ",
+        "Hầm gà, hầm thịt bồi bổ",
+        "Hãm trà hoặc ngâm mật ong",
+        "Có thể xay bột tiện sử dụng"
+      ],
+      "usage": "Rửa sạch, thái lát mỏng. Hãm trà với nước sôi 10–15 phút; hầm gà/hầm thịt cùng củ đã thái lát; hoặc xay nhuyễn thành bột để pha uống.",
+      "badge": "không hiện",
+      "showOnLanding": true
+    },
+    {
+      "id": "nam-lim-xanh",
+      "name": "Nấm Lim Xanh 1kg",
+      "category": "nam-duoc-lieu",
+      "price": 667000,
+      "rating": 0,
+      "reviewsCount": 0,
+      "image": "/api/static-image/nam_lim_xanh_1.jpg",
+      "images": [
+        "/api/static-image/nam_lim_xanh_1.jpg",
+        "/api/static-image/nam_lim_xanh_2.jpg",
+        "/api/static-image/nam_lim_xanh_3.jpg",
+        "/api/static-image/nam_lim_xanh_4.jpg",
+        "/api/static-image/nam_lim_xanh_5.jpg"
+      ],
+      "description": "Nấm lim xanh 1kg – loại nấm dược liệu mọc tự nhiên trên thân, rễ cây lim xanh đã chết trong rừng nguyên sinh. Nấm có hương thơm đặc trưng, thường dùng hãm trà, sắc nước hoặc ngâm rượu.",
+      "benefits": [
+        "Nấm lim xanh tự nhiên, quý hiếm",
+        "Hãm trà hoặc sắc nước uống",
+        "Ngâm rượu truyền thống",
+        "Hương thơm đặc trưng của nấm rừng",
+        "Đóng gói 1kg tiện bảo quản"
+      ],
+      "usage": "Rửa sạch, thái lát mỏng. Hãm hoặc sắc với nước sôi trong 20–30 phút; có thể dùng để ngâm rượu.",
+      "badge": "không hiện",
+      "showOnLanding": true
+    },
+    {
+      "id": "sam-cat-canh-2kg",
+      "name": "Sâm Cát Cánh 2kg – Ngâm Rượu, Mật Ong, Hầm Gà",
+      "category": "re-thao-duoc",
+      "price": 329000,
+      "rating": 0,
+      "reviewsCount": 0,
+      "image": "/api/static-image/sam_cat_canh_2kg_1.jpg",
+      "images": [
+        "/api/static-image/sam_cat_canh_2kg_1.jpg",
+        "/api/static-image/sam_cat_canh_2kg_2.jpg",
+        "/api/static-image/sam_cat_canh_2kg_3.jpg",
+        "/api/static-image/sam_cat_canh_2kg_4.jpg",
+        "/api/static-image/sam_cat_canh_2kg_5.jpg",
+        "/api/static-image/sam_cat_canh_2kg_6.jpg"
+      ],
+      "description": "Sâm cát cánh 2kg củ tươi, nhiều củ, thịt chắc, thơm nhẹ. Khối lượng lớn tiện cho gia đình dùng dần: ngâm rượu, ngâm mật ong, hầm gà, hầm tần hoặc đun nước uống.",
+      "benefits": [
+        "Khối lượng 2kg tiện dùng dần",
+        "Củ tươi, nhiều củ, thơm nhẹ",
+        "Ngâm rượu hoặc ngâm mật ong",
+        "Hầm gà, hầm tần bồi bổ",
+        "Đun nước uống hằng ngày"
+      ],
+      "usage": "Rửa sạch, thái lát vừa dùng. Ngâm mật ong/rượu: để thật ráo nước rồi ngâm. Hầm gà hoặc hầm tần: ninh mềm. Đun nước: thái lát, đun cùng nước 15–20 phút.",
+      "badge": "không hiện",
+      "showOnLanding": true
+    },
+    {
+      "id": "tra-nam-dong-trung-ha-thao",
+      "name": "Trà Nấm Đông Trùng Hạ Thảo 1kg",
+      "category": "nam-duoc-lieu",
+      "price": 579000,
+      "rating": 0,
+      "reviewsCount": 0,
+      "image": "/api/static-image/tra_nam_dong_trung_ha_thao_1.jpg",
+      "images": [
+        "/api/static-image/tra_nam_dong_trung_ha_thao_1.jpg",
+        "/api/static-image/tra_nam_dong_trung_ha_thao_2.jpg",
+        "/api/static-image/tra_nam_dong_trung_ha_thao_3.jpg",
+        "/api/static-image/tra_nam_dong_trung_ha_thao_4.jpg",
+        "/api/static-image/tra_nam_dong_trung_ha_thao_5.jpg",
+        "/api/static-image/tra_nam_dong_trung_ha_thao_6.jpg",
+        "/api/static-image/tra_nam_dong_trung_ha_thao_7.jpg",
+        "/api/static-image/tra_nam_dong_trung_ha_thao_8.jpg"
+      ],
+      "description": "Trà nấm đông trùng hạ thảo 1kg với hương thơm dịu, vị thanh ngọt dễ uống. Đây là sản phẩm quen thuộc trong nhóm nấm dược liệu, thích hợp hãm trà mỗi ngày hoặc kết hợp cùng kỳ tử, táo đỏ.",
+      "benefits": [
+        "Hương thơm dịu, vị thanh ngọt",
+        "Phù hợp hãm trà uống hằng ngày",
+        "Kết hợp kỳ tử, táo đỏ, long nhãn",
+        "Nấm dược liệu tuyển chọn",
+        "Đóng gói 1kg tiện sử dụng"
+      ],
+      "usage": "Dùng khoảng 5–10g hãm với nước sôi 90–95°C trong 10–15 phút. Có thể hãm lại 2–3 lần hoặc thêm kỳ tử, táo đỏ cho dễ uống.",
+      "badge": "không hiện",
+      "showOnLanding": true
+    },
+    {
+      "id": "tam-that-bac-52-cu",
+      "name": "Tam Thất Bắc 52 Củ/kg",
+      "category": "re-thao-duoc",
+      "price": 949000,
+      "rating": 0,
+      "reviewsCount": 0,
+      "image": "/api/static-image/tam_that_bac_52_cu_1.jpg",
+      "images": [
+        "/api/static-image/tam_that_bac_52_cu_1.jpg",
+        "/api/static-image/tam_that_bac_52_cu_2.jpg",
+        "/api/static-image/tam_that_bac_52_cu_3.jpg",
+        "/api/static-image/tam_that_bac_52_cu_4.jpg",
+        "/api/static-image/tam_that_bac_52_cu_5.jpg",
+        "/api/static-image/tam_that_bac_52_cu_6.jpg",
+        "/api/static-image/tam_that_bac_52_cu_7.jpg"
+      ],
+      "description": "Tam thất bắc khô loại 52 củ/kg, nguyên củ, củ chắc, thơm đặc trưng. Sản phẩm thích hợp để hãm trà, ngâm mật ong, hầm gà hoặc xay bột dùng dần.",
+      "benefits": [
+        "Loại 52 củ/kg, củ chắc đều",
+        "Tam thất bắc khô nguyên củ",
+        "Hãm trà, ngâm mật ong",
+        "Hầm gà, hầm thịt bồi bổ",
+        "Xay bột tiện pha uống hằng ngày"
+      ],
+      "usage": "Rửa sạch, thái lát mỏng. Hãm trà với nước sôi 10–15 phút; hầm gà/hầm thịt cùng củ đã thái lát; hoặc xay nhuyễn thành bột để pha uống.",
+      "badge": "không hiện",
+      "showOnLanding": true
+    },
+    {
+      "id": "tra-ky-tu-do",
+      "name": "Trà Kỳ Tử Đỏ 1kg",
+      "category": "tra-thao-duoc",
+      "price": 330000,
+      "rating": 0,
+      "reviewsCount": 0,
+      "image": "/api/static-image/tra_ky_tu_do_1.jpg",
+      "images": [
+        "/api/static-image/tra_ky_tu_do_1.jpg",
+        "/api/static-image/tra_ky_tu_do_2.jpg",
+        "/api/static-image/tra_ky_tu_do_3.jpg",
+        "/api/static-image/tra_ky_tu_do_4.jpg",
+        "/api/static-image/tra_ky_tu_do_5.jpg"
+      ],
+      "description": "Kỳ tử đỏ loại thượng hạng, quả khô đỏ đẹp, vị ngọt nhẹ, không tẩm sấy lưu huỳnh. Thích hợp hãm trà mỗi ngày, kết hợp táo đỏ, long nhãn hoặc nấu cháo dưỡng sinh.",
+      "benefits": [
+        "Kỳ tử đỏ loại thượng hạng",
+        "Quả đỏ đẹp, vị ngọt nhẹ dễ uống",
+        "Không tẩm sấy lưu huỳnh",
+        "Hãm trà hoặc kết hợp táo đỏ",
+        "Đóng gói 1kg tiện bảo quản"
+      ],
+      "usage": "Dùng khoảng 15g kỳ tử hãm với nước sôi trong bình kín 15–20 phút là có thể uống. Có thể hãm lại 2–3 lần hoặc thêm táo đỏ.",
+      "badge": "không hiện",
+      "showOnLanding": true
+    },
+    {
       "id": "sam-cat-canh-tuoi",
       "name": "Sâm Cát Cánh Tươi 1kg",
       "category": "re-thao-duoc",
@@ -26,6 +253,340 @@
       "usage": "Rửa sạch, thái lát vừa dùng. Pha trà: hãm với nước sôi khoảng 10 phút. Ngâm rượu: ngâm cùng rượu nếp. Hầm gà hoặc nấu canh: cho vào nồi ninh đến khi mềm, tạo vị ngọt thanh tự nhiên.",
       "isNew": true,
       "badge": "mới",
+      "showOnLanding": true
+    },
+    {
+      "id": "tra-nho-rung-3kg",
+      "name": "Trà Nho Rừng Tây Bắc 3kg",
+      "category": "tra-thao-duoc",
+      "price": 280000,
+      "rating": 0,
+      "reviewsCount": 0,
+      "image": "/api/static-image/tra_nho_rung_3kg_1.jpg",
+      "images": [
+        "/api/static-image/tra_nho_rung_3kg_1.jpg",
+        "/api/static-image/tra_nho_rung_3kg_2.jpg",
+        "/api/static-image/tra_nho_rung_3kg_3.jpg",
+        "/api/static-image/tra_nho_rung_3kg_4.jpg",
+        "/api/static-image/tra_nho_rung_3kg_5.jpg"
+      ],
+      "description": "Nho rừng Tây Bắc chín mọng, thơm mùi trái cây, vị chua ngọt nhẹ. Thích hợp ngâm siro, ủ đường hoặc ngâm rượu, làm thức uống thơm mát cho cả gia đình.",
+      "benefits": [
+        "Nho rừng chín mọng, thơm tự nhiên",
+        "Vị chua ngọt hài hòa, dễ uống",
+        "Ngâm siro hoặc ủ đường giải khát",
+        "Ngâm rượu thơm ngon",
+        "3kg tiện ngâm bình lớn"
+      ],
+      "usage": "Rửa sạch, để ráo. Ngâm siro/ủ đường: xếp nho xen lớp đường rồi đậy kín 1–2 tháng. Ngâm rượu: dùng nho đã rửa sạch, để ráo, ngâm cùng rượu nếp 1–3 tháng.",
+      "badge": "tạm hết hàng",
+      "showOnLanding": true
+    },
+    {
+      "id": "tam-that-bac-66-cu",
+      "name": "Tam Thất Bắc 66 Củ/kg",
+      "category": "re-thao-duoc",
+      "price": 829000,
+      "rating": 0,
+      "reviewsCount": 0,
+      "image": "/api/static-image/tam_that_bac_66_cu_1.jpg",
+      "images": [
+        "/api/static-image/tam_that_bac_66_cu_1.jpg",
+        "/api/static-image/tam_that_bac_66_cu_2.jpg",
+        "/api/static-image/tam_that_bac_66_cu_3.jpg",
+        "/api/static-image/tam_that_bac_66_cu_4.jpg",
+        "/api/static-image/tam_that_bac_66_cu_5.jpg"
+      ],
+      "description": "Tam thất bắc khô loại 66 củ/kg, củ đều, thơm đặc trưng. Phù hợp hãm trà, ngâm mật ong, hầm gà hoặc xay bột để dùng hằng ngày.",
+      "benefits": [
+        "Loại 66 củ/kg, củ đều, thơm",
+        "Tam thất bắc khô nguyên củ",
+        "Hãm trà hoặc ngâm mật ong",
+        "Hầm gà, hầm thịt bồi bổ",
+        "Có thể xay bột tiện sử dụng"
+      ],
+      "usage": "Rửa sạch, thái lát mỏng. Hãm trà với nước sôi 10–15 phút; hầm gà/hầm thịt cùng củ đã thái lát; hoặc xay nhuyễn thành bột để pha uống.",
+      "badge": "không hiện",
+      "showOnLanding": true
+    },
+    {
+      "id": "binh-sam-cat-canh",
+      "name": "Bình Sâm Cát Cánh 500g Kèm Tửu Ngô Men Lá 3 Lít",
+      "category": "thao-duoc-ngam-ruou",
+      "price": 280000,
+      "rating": 0,
+      "reviewsCount": 0,
+      "image": "/api/static-image/binh_sam_cat_canh_1.jpg",
+      "images": [
+        "/api/static-image/binh_sam_cat_canh_1.jpg",
+        "/api/static-image/binh_sam_cat_canh_2.jpg",
+        "/api/static-image/binh_sam_cat_canh_3.jpg",
+        "/api/static-image/binh_sam_cat_canh_4.jpg",
+        "/api/static-image/binh_sam_cat_canh_5.jpg"
+      ],
+      "description": "Bình sâm cát cánh 500g tuyển chọn từng củ, làm sạch, kết hợp 3 lít tửu ngô men lá thơm nồng. Củ sâm hiện rõ trong bình, dáng đẹp, sang trọng, thích hợp trưng bày hoặc làm quà biếu.",
+      "benefits": [
+        "Sâm nguyên củ, rễ tự nhiên, dáng đẹp",
+        "Kèm 3 lít tửu ngô men lá thơm nồng",
+        "Sâm tuyển chọn từng củ, làm sạch",
+        "Thích hợp trưng bày, làm quà biếu",
+        "Bình thủy tinh sang trọng, lịch sự"
+      ],
+      "usage": "Bình đã sẵn sâm và tửu ngô men lá, dùng để trưng bày hoặc thưởng thức. Bảo quản nơi khô ráo, tránh ánh nắng trực tiếp.",
+      "badge": "không hiện",
+      "showOnLanding": true
+    },
+    {
+      "id": "sam-cat-canh-tuyen-chon",
+      "name": "Sâm Cát Cánh Tuyển Chọn 25–30 Củ/kg",
+      "category": "re-thao-duoc",
+      "price": 178000,
+      "rating": 0,
+      "reviewsCount": 0,
+      "image": "/api/static-image/sam_cat_canh_tuyen_chon_1.jpg",
+      "images": [
+        "/api/static-image/sam_cat_canh_tuyen_chon_1.jpg",
+        "/api/static-image/sam_cat_canh_tuyen_chon_2.jpg",
+        "/api/static-image/sam_cat_canh_tuyen_chon_3.jpg",
+        "/api/static-image/sam_cat_canh_tuyen_chon_4.jpg",
+        "/api/static-image/sam_cat_canh_tuyen_chon_5.jpg",
+        "/api/static-image/sam_cat_canh_tuyen_chon_6.jpg"
+      ],
+      "description": "Sâm cát cánh tươi tuyển chọn loại củ lớn, 25–30 củ/kg, kèm kỳ tử và nấm đông trùng hạ thảo. Củ chắc, tươi, thích hợp ngâm mật ong, ngâm rượu, hầm gà hoặc hãm trà.",
+      "benefits": [
+        "Củ lớn tuyển chọn, 25–30 củ/kg",
+        "Tặng kèm kỳ tử và đông trùng hạ thảo",
+        "Thích hợp ngâm mật ong, ngâm rượu",
+        "Hầm gà, hầm tần bồi bổ",
+        "Hãm trà hoặc đun nước uống hằng ngày"
+      ],
+      "usage": "Sơ chế sạch, dùng nguyên củ hoặc thái lát. Ngâm rượu/mật ong: rửa sạch, để ráo rồi ngâm. Hầm gà, hầm tần hoặc hãm trà: cho vào nồi/nước nóng, nấu hoặc hãm đến khi ra vị ngọt.",
+      "badge": "tạm hết hàng",
+      "showOnLanding": true
+    },
+    {
+      "id": "tao-do-tan-cuong",
+      "name": "Táo Đỏ Tân Cương 1kg",
+      "category": "tra-thao-duoc",
+      "price": 150000,
+      "rating": 0,
+      "reviewsCount": 0,
+      "image": "/api/static-image/tao_do_tan_cuong_1.jpg",
+      "images": [
+        "/api/static-image/tao_do_tan_cuong_1.jpg",
+        "/api/static-image/tao_do_tan_cuong_2.jpg",
+        "/api/static-image/tao_do_tan_cuong_3.jpg",
+        "/api/static-image/tao_do_tan_cuong_4.jpg",
+        "/api/static-image/tao_do_tan_cuong_5.jpg"
+      ],
+      "description": "Táo đỏ Tân Cương 1kg, quả mọng, thịt dày, vị ngọt dịu. Táo đỏ thích hợp hãm trà, nấu cháo, hầm canh hoặc kết hợp kỳ tử, long nhãn cho bữa uống ấm áp.",
+      "benefits": [
+        "Táo đỏ Tân Cương, quả mọng thịt dày",
+        "Vị ngọt dịu, dễ ăn",
+        "Hãm trà hoặc nấu cháo dưỡng sinh",
+        "Kết hợp kỳ tử, long nhãn",
+        "Đóng gói 1kg tiện sử dụng"
+      ],
+      "usage": "Rửa sạch. Hãm trà: dùng 5–10 quả với nước sôi, hãm 10–15 phút. Nấu cháo hoặc hầm canh: cho táo vào cùng khi nấu.",
+      "badge": "không hiện",
+      "showOnLanding": true
+    },
+    {
+      "id": "bot-tam-that-bac-32-cu-1kg",
+      "name": "Bột Tam Thất Bắc 32 Củ 1kg",
+      "category": "re-thao-duoc",
+      "price": 1000000,
+      "rating": 0,
+      "reviewsCount": 0,
+      "image": "/api/static-image/bot_tam_that_bac_32_cu_1kg_1.jpg",
+      "images": [
+        "/api/static-image/bot_tam_that_bac_32_cu_1kg_1.jpg",
+        "/api/static-image/bot_tam_that_bac_32_cu_1kg_2.jpg",
+        "/api/static-image/bot_tam_that_bac_32_cu_1kg_3.jpg",
+        "/api/static-image/bot_tam_that_bac_32_cu_1kg_4.jpg",
+        "/api/static-image/bot_tam_that_bac_32_cu_1kg_5.jpg"
+      ],
+      "description": "Bột tam thất bắc xay mịn từ củ loại 32 củ/kg, đóng gói 1kg. Bột thơm đặc trưng, tiện pha nước uống mỗi ngày hoặc kết hợp mật ong, cháo, canh hầm.",
+      "benefits": [
+        "Xay mịn từ củ tam thất 32 củ/kg",
+        "Đóng gói 1kg tiện bảo quản",
+        "Pha nước uống hoặc trộn mật ong",
+        "Kết hợp cháo, canh hầm",
+        "Hương thơm đặc trưng, dễ dùng"
+      ],
+      "usage": "Hòa 1 muỗng cà phê bột với nước ấm hoặc mật ong, uống 1–2 lần/ngày. Có thể thêm vào cháo, canh hầm khi nấu.",
+      "badge": "không hiện",
+      "showOnLanding": true
+    },
+    {
+      "id": "sam-nui-da",
+      "name": "Sâm Núi Đá Tươi 1kg",
+      "category": "re-thao-duoc",
+      "price": 120000,
+      "rating": 0,
+      "reviewsCount": 0,
+      "image": "/api/static-image/sam_nui_da_1.jpg",
+      "images": [
+        "/api/static-image/sam_nui_da_1.jpg",
+        "/api/static-image/sam_nui_da_2.jpg",
+        "/api/static-image/sam_nui_da_3.jpg",
+        "/api/static-image/sam_nui_da_4.jpg",
+        "/api/static-image/sam_nui_da_5.jpg",
+        "/api/static-image/sam_nui_da_6.jpg"
+      ],
+      "description": "Sâm núi đá hái tự nhiên từ núi đá vùng cao, được làm sạch, thơm nức, vị ngọt thanh mát. Thích hợp ngâm rượu, ngâm mật ong hoặc pha trà hãm uống hằng ngày.",
+      "benefits": [
+        "Sâm núi đá hái tự nhiên",
+        "Hương thơm đặc trưng, vị ngọt thanh",
+        "Ngâm rượu, ngâm mật ong",
+        "Pha trà hãm nước uống hằng ngày",
+        "Được làm sạch trước khi sử dụng"
+      ],
+      "usage": "Rửa sạch, thái lát hoặc dùng nguyên. Ngâm rượu/mật ong: để ráo rồi ngâm 1–3 tháng. Pha trà: hãm với nước sôi 10–15 phút.",
+      "badge": "tạm hết hàng",
+      "showOnLanding": true
+    },
+    {
+      "id": "tra-nho-rung-5kg",
+      "name": "Trà Nho Rừng 5kg",
+      "category": "tra-thao-duoc",
+      "price": 450000,
+      "rating": 0,
+      "reviewsCount": 0,
+      "image": "/api/static-image/tra_nho_rung_5kg_1.jpg",
+      "images": [
+        "/api/static-image/tra_nho_rung_5kg_1.jpg",
+        "/api/static-image/tra_nho_rung_5kg_2.jpg",
+        "/api/static-image/tra_nho_rung_5kg_3.jpg",
+        "/api/static-image/tra_nho_rung_5kg_4.jpg",
+        "/api/static-image/tra_nho_rung_5kg_5.jpg"
+      ],
+      "description": "Nho rừng 5kg loại quả chín, vị chua chua ngọt nhẹ, thơm đặc trưng. Thích hợp dùng trực tiếp, ngâm siro, ủ đường hoặc ngâm rượu. Đóng gói số lượng lớn tiện cho gia đình và quán.",
+      "benefits": [
+        "Nho rừng chín tự nhiên",
+        "Vị chua ngọt nhẹ, thơm đặc trưng",
+        "Dùng trực tiếp hoặc ngâm siro/ủ đường",
+        "Ngâm rượu thơm ngon",
+        "5kg tiện cho gia đình, quán"
+      ],
+      "usage": "Rửa sạch, để ráo. Dùng trực tiếp hoặc ngâm siro/ủ đường. Ngâm rượu: cho nho vào bình cùng rượu nếp, đậy kín trong 1–3 tháng.",
+      "badge": "tạm hết hàng",
+      "showOnLanding": true
+    },
+    {
+      "id": "bot-tam-that-24-cu-500g",
+      "name": "Bột Tam Thất Bắc 24 Củ 500g",
+      "category": "re-thao-duoc",
+      "price": 750000,
+      "rating": 0,
+      "reviewsCount": 0,
+      "image": "/api/static-image/bot_tam_that_24_cu_500g_1.jpg",
+      "images": [
+        "/api/static-image/bot_tam_that_24_cu_500g_1.jpg",
+        "/api/static-image/bot_tam_that_24_cu_500g_2.jpg",
+        "/api/static-image/bot_tam_that_24_cu_500g_3.jpg",
+        "/api/static-image/bot_tam_that_24_cu_500g_4.jpg",
+        "/api/static-image/bot_tam_that_24_cu_500g_5.jpg",
+        "/api/static-image/bot_tam_that_24_cu_500g_6.jpg",
+        "/api/static-image/bot_tam_that_24_cu_500g_7.jpg"
+      ],
+      "description": "Bột tam thất bắc xay mịn từ củ tam thất loại 24 củ/kg, đóng gói 500g. Tiện pha nước uống, trộn mật ong hoặc kết hợp hầm gà, hầm thịt.",
+      "benefits": [
+        "Xay mịn từ củ tam thất 24 củ/kg",
+        "Đóng gói 500g tiện bảo quản",
+        "Pha nước uống hoặc trộn mật ong",
+        "Kết hợp hầm gà, hầm thịt",
+        "Hương thơm đặc trưng, dễ dùng"
+      ],
+      "usage": "Hòa 1 muỗng cà phê bột với nước ấm hoặc mật ong, uống 1–2 lần/ngày. Có thể thêm vào cháo, canh hầm khi nấu.",
+      "badge": "không hiện",
+      "showOnLanding": true
+    },
+    {
+      "id": "ba-kich-tim",
+      "name": "Ba Kích Tím 1kg – Hàng Tách Sẵn",
+      "category": "re-thao-duoc",
+      "price": 220000,
+      "rating": 0,
+      "reviewsCount": 0,
+      "image": "/api/static-image/ba_kich_tim_1.jpg",
+      "images": [
+        "/api/static-image/ba_kich_tim_1.jpg",
+        "/api/static-image/ba_kich_tim_2.jpg",
+        "/api/static-image/ba_kich_tim_3.jpg",
+        "/api/static-image/ba_kich_tim_4.jpg",
+        "/api/static-image/ba_kich_tim_5.jpg",
+        "/api/static-image/ba_kich_tim_6.jpg",
+        "/api/static-image/ba_kich_tim_7.jpg"
+      ],
+      "description": "Ba kích tím 1kg hàng tách sẵn, củ to chắc, già đanh, màu tím đặc trưng. Thích hợp ngâm rượu với vị ngọt nhẹ, hương thơm dịu; có thể dùng tươi hoặc phơi khô bảo quản.",
+      "benefits": [
+        "Ba kích tím loại A1, củ to chắc",
+        "Hàng tách sẵn, tiện chế biến",
+        "Thích hợp ngâm rượu truyền thống",
+        "Vị ngọt nhẹ, hương thơm dịu",
+        "Có thể dùng tươi hoặc phơi khô"
+      ],
+      "usage": "Rửa sạch, để ráo. Ngâm rượu: cho ba kích vào bình cùng rượu nếp, đậy kín và ngâm trong 2–3 tháng. Có thể phơi khô để bảo quản.",
+      "badge": "không hiện",
+      "showOnLanding": true
+    },
+    {
+      "id": "bot-tam-that-bac-500g",
+      "name": "Bột Tam Thất Bắc 500g",
+      "category": "re-thao-duoc",
+      "price": 499000,
+      "rating": 0,
+      "reviewsCount": 0,
+      "image": "/api/static-image/bot_tam_that_bac_500g_1.jpg",
+      "images": [
+        "/api/static-image/bot_tam_that_bac_500g_1.jpg",
+        "/api/static-image/bot_tam_that_bac_500g_2.jpg",
+        "/api/static-image/bot_tam_that_bac_500g_3.jpg",
+        "/api/static-image/bot_tam_that_bac_500g_4.jpg",
+        "/api/static-image/bot_tam_that_bac_500g_5.jpg",
+        "/api/static-image/bot_tam_that_bac_500g_6.jpg"
+      ],
+      "description": "Bột tam thất bắc xay mịn, thơm đặc trưng, đóng gói 500g. Tiện pha nước ấm, trộn mật ong mỗi sáng hoặc dùng để ướp, hầm món ăn.",
+      "benefits": [
+        "Bột tam thất bắc xay mịn",
+        "Đóng gói 500g tiện bảo quản",
+        "Pha nước ấm hoặc trộn mật ong",
+        "Dùng ướp, hầm món ăn",
+        "Hương thơm đặc trưng, dễ uống"
+      ],
+      "usage": "Hòa 1 muỗng cà phê bột với nước ấm hoặc mật ong, uống 1–2 lần/ngày. Có thể thêm vào cháo, canh hầm khi nấu.",
+      "badge": "không hiện",
+      "showOnLanding": true
+    },
+    {
+      "id": "tam-that-bac-tuoi-10-cu",
+      "name": "Tam Thất Bắc Tươi 10 Củ/kg",
+      "category": "re-thao-duoc",
+      "price": 549000,
+      "rating": 0,
+      "reviewsCount": 0,
+      "image": "/api/static-image/tam_that_bac_tuoi_10_cu_1.jpg",
+      "images": [
+        "/api/static-image/tam_that_bac_tuoi_10_cu_1.jpg",
+        "/api/static-image/tam_that_bac_tuoi_10_cu_2.jpg",
+        "/api/static-image/tam_that_bac_tuoi_10_cu_3.jpg",
+        "/api/static-image/tam_that_bac_tuoi_10_cu_4.jpg",
+        "/api/static-image/tam_that_bac_tuoi_10_cu_5.jpg",
+        "/api/static-image/tam_that_bac_tuoi_10_cu_6.jpg",
+        "/api/static-image/tam_that_bac_tuoi_10_cu_7.jpg",
+        "/api/static-image/tam_that_bac_tuoi_10_cu_8.jpg"
+      ],
+      "description": "Tam thất bắc tươi loại 10 củ/kg, củ mập, tươi, còn nguyên rễ. Thích hợp hầm gà, hầm thịt, ngâm mật ong hoặc rửa sạch thái lát phơi khô dùng dần.",
+      "benefits": [
+        "Tam thất bắc tươi loại 10 củ/kg",
+        "Củ mập, tươi, còn nguyên rễ",
+        "Hầm gà, hầm thịt bồi bổ",
+        "Ngâm mật ong hoặc phơi khô",
+        "Thái lát dễ bảo quản, dùng dần"
+      ],
+      "usage": "Rửa sạch, thái lát. Có thể hầm gà/hầm thịt trực tiếp, ngâm mật ong hoặc phơi khô để dùng dần. Khi hãm trà, cho lát tam thất vào nước sôi 10–15 phút.",
+      "badge": "không hiện",
       "showOnLanding": true
     },
     {
