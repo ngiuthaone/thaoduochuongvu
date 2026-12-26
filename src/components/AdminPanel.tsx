@@ -2952,7 +2952,7 @@ export default function AdminPanel({
                         <input
                           type="text"
                           required
-                          placeholder="Ví dụ: TINH TÚY NÚI RỰNG TÂY BẮC"
+                          placeholder="Ví dụ: TINH TÚY NÚI RỪNG TÂY BẮC"
                           value={bannerTagline}
                           onChange={(e) => setBannerTagline(e.target.value)}
                           className="w-full bg-[#faf8f4] border border-[#c4bcae] rounded-lg px-3.5 py-2.5 focus:outline-none focus:ring-1 focus:ring-[#153020] text-sm font-semibold"

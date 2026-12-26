@@ -13,7 +13,7 @@ export default function Hero({ onExploreClick, heroImage, contactData }: HeroPro
   const bannerBadge = contactData.bannerBadge || "100% Nguyên Liệu Thiên Nhiên Rừng Già";
   const bannerSubtitle = contactData.bannerSubtitle || "Thảo Dược Đông Y Tây Bắc";
   const bannerTitle = contactData.bannerTitle || "HƯƠNG VŨ";
-  const bannerTagline = contactData.bannerTagline || "TINH TÚY NÚI RỰNG TÂY BẮC";
+  const bannerTagline = contactData.bannerTagline || "TINH TÚY NÚI RỪNG TÂY BẮC";
   const bannerDesc = contactData.bannerDesc || "Chuyên cung cấp sỉ lẻ thảo dược, nông sản Tây Bắc và đồ gỗ mỹ nghệ tuyển chọn. Sản phẩm được lựa chọn kỹ, ưu tiên nguồn gốc rõ ràng, chất lượng tốt và giá trị sử dụng lâu dài.";
 
   // Safe parse for multiple images in hero slider
