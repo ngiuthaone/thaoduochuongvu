@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { motion } from "motion/react";
 import { ArrowRight, CheckCircle2, Leaf, Award } from "lucide-react";
 import { ContactData } from "../types";
@@ -16,8 +16,8 @@ export default function Hero({ onExploreClick, heroImage, contactData }: HeroPro
   const bannerTagline = contactData.bannerTagline || "TINH TÚY NÚI RỪNG TÂY BẮC";
   const bannerDesc = contactData.bannerDesc || "Chuyên cung cấp sỉ lẻ thảo dược, nông sản Tây Bắc và đồ gỗ mỹ nghệ tuyển chọn. Sản phẩm được lựa chọn kỹ, ưu tiên nguồn gốc rõ ràng, chất lượng tốt và giá trị sử dụng lâu dài.";
 
-  // Safe parse for multiple images in hero slider
-  const images = (() => {
+  // Safe parse for multiple images in hero slider (memoized so effects don't re-run every render)
+  const images = useMemo(() => {
     try {
       if (heroImage && heroImage.startsWith("[")) {
         return (JSON.parse(heroImage) as string[]).filter(Boolean);
@@ -26,9 +26,15 @@ export default function Hero({ onExploreClick, heroImage, contactData }: HeroPro
       console.warn("Failed to parse hero images list:", e);
     }
     return heroImage ? [heroImage] : [];
-  })();
+  }, [heroImage]);
 
   const [currentIndex, setCurrentIndex] = useState(0);
+  // Keep the active slide valid even if the admin changes the slide list
+  const safeIndex = images.length > 0 ? currentIndex % images.length : 0;
+
+  useEffect(() => {
+    setCurrentIndex(0);
+  }, [images]);
 
   useEffect(() => {
     if (images.length <= 1) return;
@@ -69,7 +75,7 @@ export default function Hero({ onExploreClick, heroImage, contactData }: HeroPro
             alt="Majestic Tây Bắc Mountains"
             initial={false}
             animate={{ 
-              opacity: idx === currentIndex ? 1 : 0
+              opacity: idx === safeIndex ? 1 : 0
             }}
             transition={{ 
               opacity: { duration: images.length > 1 ? 0.6 : 0, ease: "easeOut" }
@@ -98,7 +104,7 @@ export default function Hero({ onExploreClick, heroImage, contactData }: HeroPro
               type="button"
               onClick={() => setCurrentIndex(idx)}
               className={`w-2.5 h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
-                idx === currentIndex ? "bg-amber-400 scale-125 shadow shadow-amber-400/55" : "bg-white/40 hover:bg-white/70"
+                idx === safeIndex ? "bg-amber-400 scale-125 shadow shadow-amber-400/55" : "bg-white/40 hover:bg-white/70"
               }`}
               title={`Trang ${idx + 1}`}
             />

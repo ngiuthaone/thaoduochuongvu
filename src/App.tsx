@@ -18,6 +18,7 @@ import Footer from "./components/Footer";
 import AdminPanel from "./components/AdminPanel";
 import { Product, CartItem, OrderDetails, Category, AboutUsData, ContactData, ConsultationRequest } from "./types";
 import { products as initialProducts, categories as initialCategories } from "./data";
+import { getSearchScore } from "./utils/search";
 import { Eye, ShieldCheck, Heart, User, Clock, ArrowRight, X, ShoppingCart } from "lucide-react";
 
 interface SiteDataState {
@@ -77,66 +78,52 @@ const safeCacheHeroImage = (value: string) => {
   }
 };
 
-// Help strip Vietnamese accent tones for accent-insensitive search queries
-const removeVietnameseTones = (str: string): string => {
-  return str
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/g, "d")
-    .replace(/Đ/g, "D")
-    .toLowerCase();
-};
+const MAX_CART_QUANTITY = 99;
 
-const getSearchScore = (product: Product, term: string): number => {
-  if (!term) return 0;
-  const cleanSearch = removeVietnameseTones(term).trim();
-  const cleanName = removeVietnameseTones(product.name).trim();
-  const cleanDesc = removeVietnameseTones(product.description || "").trim();
+// Read the cart defensively: a corrupted/legacy localStorage value must never crash the site.
+const loadStoredCart = (): CartItem[] => {
+  try {
+    const raw = localStorage.getItem("huongvu_cart");
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
 
-  let score = 0;
+    const merged: CartItem[] = [];
+    for (const entry of parsed) {
+      const product = entry?.product;
+      const quantity = Math.floor(Number(entry?.quantity));
+      if (
+        !product ||
+        typeof product !== "object" ||
+        typeof product.id !== "string" ||
+        !product.id ||
+        typeof product.name !== "string" ||
+        typeof product.image !== "string" ||
+        typeof product.price !== "number" ||
+        !Number.isFinite(product.price) ||
+        !Number.isFinite(quantity) ||
+        quantity < 1
+      ) {
+        continue;
+      }
 
-  const termLower = term.toLowerCase().trim();
-  const nameLower = product.name.toLowerCase().trim();
-  const descLower = (product.description || "").toLowerCase().trim();
-
-  // 1. Starts with exact search term in Name (Highest priority)
-  if (nameLower.startsWith(termLower)) {
-    score += 10000;
-  } else if (cleanName.startsWith(cleanSearch)) {
-    // Starts with accent-insensitive search term in Name
-    score += 5000;
+      const safeQuantity = Math.min(quantity, MAX_CART_QUANTITY);
+      const existing = merged.find((item) => item.product.id === product.id);
+      if (existing) {
+        existing.quantity = Math.min(existing.quantity + safeQuantity, MAX_CART_QUANTITY);
+      } else {
+        merged.push({ product: product as Product, quantity: safeQuantity });
+      }
+    }
+    return merged;
+  } catch (error) {
+    console.warn("Ignoring invalid saved cart:", error);
+    return [];
   }
-
-  // 2. Word boundary match: any word inside Name starts with the term
-  // e.g. "Hồng Sâm" when searching "Sâm" or "s"
-  if (nameLower.includes(" " + termLower)) {
-    score += 3000;
-  } else if (cleanName.includes(" " + cleanSearch)) {
-    score += 1500;
-  }
-
-  // 3. Substring match inside Name (matches starting from 2nd or 3rd character)
-  if (nameLower.includes(termLower)) {
-    score += 1000;
-  } else if (cleanName.includes(cleanSearch)) {
-    score += 500;
-  }
-
-  // 4. Match inside Description (much lower priority)
-  if (descLower.includes(termLower)) {
-    score += 10;
-  } else if (cleanDesc.includes(cleanSearch)) {
-    score += 5;
-  }
-
-  return score;
 };
 
 export default function App() {
-  const [cart, setCart] = useState<CartItem[]>(() => {
-    const local = localStorage.getItem("huongvu_cart");
-    return local ? JSON.parse(local) : [];
-  });
+  const [cart, setCart] = useState<CartItem[]>(() => loadStoredCart());
   
   // Custom Dynamic State for customizable products, categories, about us, orders, hero background, and administration trigger
   const [productsList, setProductsList] = useState<Product[]>(initialProducts);
@@ -285,10 +272,11 @@ export default function App() {
     fetch("/api/consultations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ consultation: freshConsult })
+      body: JSON.stringify({ consultation: freshConsult }),
     })
-      .then((res) => res.json())
-      .then((data) => data.consultations && setConsultations(data.consultations))
+      .then((res) => {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+      })
       .catch((err) => console.error("Error sending consultation to server:", err));
   };
 
@@ -389,8 +377,9 @@ export default function App() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ order: newOrder }),
     })
-      .then((res) => res.json())
-      .then((data) => data.orders && setOrders(data.orders))
+      .then((res) => {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+      })
       .catch((err) => console.error("Error submitting order to backend:", err));
   };
 
@@ -445,6 +434,22 @@ export default function App() {
     safeSetItem("huongvu_cart", JSON.stringify(cart));
   }, [cart]);
 
+  // Keep cart items in sync with the latest catalog data (price/name/image updates from admin)
+  useEffect(() => {
+    if (!productsList.length) return;
+    setCart((prevCart) => {
+      let changed = false;
+      const nextCart = prevCart.map((item) => {
+        const freshProduct = productsList.find((product) => product.id === item.product.id);
+        if (!freshProduct) return item;
+        if (JSON.stringify(freshProduct) === JSON.stringify(item.product)) return item;
+        changed = true;
+        return { ...item, product: freshProduct };
+      });
+      return changed ? nextCart : prevCart;
+    });
+  }, [productsList]);
+
   // Handle auto scroll down to product sections when actively searching/filtering
   useEffect(() => {
     if (searchQuery.trim() !== "") {
@@ -460,14 +465,19 @@ export default function App() {
 
   // Handle adding items to cart
   const handleAddToCart = (product: Product, quantity: number = 1) => {
+    const safeQuantity = Math.max(1, Math.min(Math.floor(Number(quantity) || 1), MAX_CART_QUANTITY));
     setCart((prevCart) => {
       const idx = prevCart.findIndex((item) => item.product.id === product.id);
       if (idx > -1) {
         const copy = [...prevCart];
-        copy[idx].quantity += quantity;
+        copy[idx] = {
+          ...copy[idx],
+          product,
+          quantity: Math.min(copy[idx].quantity + safeQuantity, MAX_CART_QUANTITY),
+        };
         return copy;
       } else {
-        return [...prevCart, { product, quantity }];
+        return [...prevCart, { product, quantity: safeQuantity }];
       }
     });
 
@@ -476,7 +486,7 @@ export default function App() {
 
     // Show the confirmation inline at the top of the Cart Drawer (never floating over products)
     setAddedNotify({
-      message: `Đã thêm ${quantity} × ${product.name} vào giỏ hàng thành công!`,
+      message: `Đã thêm ${safeQuantity} × ${product.name} vào giỏ hàng thành công!`,
       productId: product.id,
     });
     if (addedNotifyTimer.current) window.clearTimeout(addedNotifyTimer.current);
@@ -501,10 +511,11 @@ export default function App() {
 
   // Modify quantities inside cart
   const handleUpdateQuantity = (productId: string, quantity: number) => {
+    const safeQuantity = Math.min(Math.max(Math.floor(Number(quantity) || 0), 0), MAX_CART_QUANTITY);
     setCart((prevCart) =>
       prevCart
         .map((item) =>
-          item.product.id === productId ? { ...item, quantity } : item
+          item.product.id === productId ? { ...item, quantity: safeQuantity } : item
         )
         .filter((item) => item.quantity > 0)
     );
@@ -587,7 +598,8 @@ export default function App() {
   const routeUrl = typeof window !== "undefined"
     ? new URL(currentRoute, window.location.origin)
     : new URL("http://localhost/");
-  const pathname = routeUrl.pathname;
+  // Treat "/products/" the same as "/products" (and "/" stays "/")
+  const pathname = routeUrl.pathname.replace(/\/+$/, "") || "/";
   const isAdminRoute = pathname.startsWith("/admin");
   const isProductsRoute = pathname === "/products" || pathname === "/categories";
   const categoryFromUrl = routeUrl.searchParams.get("category") || "all";
@@ -735,7 +747,7 @@ export default function App() {
         clearCart={handleClearCart}
       />
 
-      {renderAdminPanel(isAdminOpen, () => setIsAdminOpen(false))}
+      {isAdminOpen && renderAdminPanel(true, () => setIsAdminOpen(false))}
 
     </div>
   );

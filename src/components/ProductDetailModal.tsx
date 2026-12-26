@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { X, CheckCircle, ShoppingBag, Info, AlertTriangle } from "lucide-react";
 import { Product } from "../types";
+import { useOverlay } from "../utils/overlay";
 
 interface ProductDetailModalProps {
   product: Product | null;
@@ -12,6 +13,7 @@ interface ProductDetailContentProps {
   product: Product;
   onClose: () => void;
   onAddToCart: (product: Product, quantity: number) => void;
+  key?: string;
 }
 
 function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailContentProps) {
@@ -19,19 +21,8 @@ function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailCo
   const [successMsg, setSuccessMsg] = useState("");
   const [activeImgIndex, setActiveImgIndex] = useState(0);
 
-  // Lock background scroll while the detail sheet is open and allow Esc to close it.
-  useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [onClose]);
+  // Lock background scroll while the detail sheet is open and allow Esc to close the top-most overlay.
+  useOverlay(true, onClose);
 
   const formatVND = (num: number) => {
     return num.toLocaleString("vi-VN") + "đ";

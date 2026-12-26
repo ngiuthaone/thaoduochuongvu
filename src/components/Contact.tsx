@@ -12,14 +12,31 @@ export default function Contact({ contactData, onAddConsultation }: ContactProps
   const [phone, setPhone] = useState("");
   const [msg, setMsg] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!name || !phone) return;
-    
+    setErrorMsg("");
+    setIsSuccess(false);
+
+    const cleanName = name.trim();
+    const cleanPhone = phone.replace(/[\s.\-()]/g, "").trim();
+    if (!cleanName) {
+      setErrorMsg("Vui lòng nhập họ và tên của bạn.");
+      return;
+    }
+    if (!cleanPhone) {
+      setErrorMsg("Vui lòng nhập số điện thoại cần gọi.");
+      return;
+    }
+    if (!/^\+?\d{9,11}$/.test(cleanPhone)) {
+      setErrorMsg("Số điện thoại không hợp lệ. Vui lòng nhập 9 - 11 chữ số.");
+      return;
+    }
+
     onAddConsultation({
-      name: name.trim(),
-      phone: phone.trim(),
+      name: cleanName,
+      phone: cleanPhone,
       message: msg.trim(),
     });
 
@@ -119,7 +136,7 @@ export default function Contact({ contactData, onAddConsultation }: ContactProps
 
           {/* Right Column: Contact/Inquiry forms */}
           <div className="lg:col-span-7 bg-[#fbf9f5] border border-[#dfd4c0] rounded-2xl p-6 sm:p-8 shadow-sm flex flex-col justify-between">
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} noValidate className="space-y-5">
               <div>
                 <h3 className="font-serif text-lg font-bold text-[#153020] mb-1">THÔNG TIN NHẬN TƯ VẤN</h3>
                 <p className="text-slate-500 text-xs font-sans">
@@ -127,8 +144,14 @@ export default function Contact({ contactData, onAddConsultation }: ContactProps
                 </p>
               </div>
 
+              {errorMsg && (
+                <div role="alert" className="bg-red-50 text-red-700 text-xs px-4 py-3 rounded-lg border border-red-200 flex items-center space-x-3 font-sans">
+                  <span>⚠ {errorMsg}</span>
+                </div>
+              )}
+
               {isSuccess && (
-                <div className="bg-emerald-50 text-emerald-800 text-xs px-4 py-3 rounded-lg border border-emerald-200 flex items-center space-x-3 font-sans">
+                <div role="status" className="bg-emerald-50 text-emerald-800 text-xs px-4 py-3 rounded-lg border border-emerald-200 flex items-center space-x-3 font-sans">
                   <CheckCircle className="w-5 h-5 text-emerald-600 flex-shrink-0" />
                   <span>Lời nhắn của khách hàng đã được tiếp nhận, Thảo Dược Hương Vũ sẽ liên hệ bạn sớm nhất có thể.</span>
                 </div>

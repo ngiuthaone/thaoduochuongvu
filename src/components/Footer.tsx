@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Shield, Truck, RefreshCw, Facebook, MessageSquare, LockKeyhole, FileText, X, PhoneCall, CheckCircle2 } from "lucide-react";
 import { ContactData } from "../types";
+import { useOverlay } from "../utils/overlay";
 
 interface FooterProps {
   onNavigate: (section: string) => void;
@@ -14,16 +15,18 @@ export default function Footer({ onNavigate, contactData, onAddConsultation }: F
   const [errorMsg, setErrorMsg] = useState("");
   const [activePolicy, setActivePolicy] = useState<"shipping" | "privacy" | "terms" | null>(null);
 
+  // Lock page scroll while a policy sheet is open and close it on Escape.
+  useOverlay(Boolean(activePolicy), () => setActivePolicy(null));
+
   const handleRegister = () => {
     setErrorMsg("");
     setSuccessMsg("");
-    const cleaned = phoneNumber.replace(/\s+/g, "").trim();
+    const cleaned = phoneNumber.replace(/[\s.\-()]/g, "").trim();
     if (!cleaned) {
       setErrorMsg("Vui lòng nhập số điện thoại!");
       return;
     }
-    const phoneRegex = /^[0-9+]{9,15}$/;
-    if (!phoneRegex.test(cleaned)) {
+    if (!/^\+?\d{9,11}$/.test(cleaned)) {
       setErrorMsg("Số điện thoại không hợp lệ!");
       return;
     }

@@ -118,8 +118,8 @@ function normalizeImagePath(value: unknown) {
   return `/api/static-image/${encodeURIComponent(filename)}`;
 }
 
-function normalizeHeroImagePath(value: unknown) {
-  if (typeof value !== "string") return value;
+function normalizeHeroImagePath(value: unknown): string {
+  if (typeof value !== "string") return "";
   if (value.startsWith("[")) {
     try {
       const parsed = JSON.parse(value);
@@ -130,7 +130,7 @@ function normalizeHeroImagePath(value: unknown) {
       console.warn("Failed to parse hero image list:", err);
     }
   }
-  return normalizeImagePath(value);
+  return normalizeImagePath(value) as string;
 }
 
 function normalizeProductImagePaths<T extends { image?: unknown; images?: unknown }>(product: T): T {
@@ -601,6 +601,70 @@ function sendAdminSaveError(res: any, error: unknown, fallback: string) {
   res.status(500).json({ success: false, error: message || fallback });
 }
 
+function cleanText(value: unknown, maxLength: number): string {
+  return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+}
+
+function isValidPhoneNumber(value: string): boolean {
+  return /^\+?\d{9,11}$/.test(value);
+}
+
+function normalizePhoneNumber(value: string): string {
+  return value.replace(/[\s.\-()]/g, "");
+}
+
+// Public order payloads are validated and rebuilt on the server so anonymous callers
+// cannot inject arbitrary fields or malformed records into the shared database.
+function buildPublicOrder(raw: unknown): { fullName: string; phoneNumber: string; address: string; note: string; items: { productId: string; name: string; quantity: number; price: number }[]; totalAmount: number; createdAt: string; status: "preparing" } | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const input = raw as Record<string, unknown>;
+
+  const fullName = cleanText(input.fullName, 120);
+  const phoneNumber = normalizePhoneNumber(cleanText(input.phoneNumber, 30));
+  const address = cleanText(input.address, 300);
+  const note = cleanText(input.note, 500);
+  if (!fullName || !address || !isValidPhoneNumber(phoneNumber)) return null;
+
+  const rawItems = Array.isArray(input.items) ? input.items : [];
+  if (rawItems.length === 0 || rawItems.length > 100) return null;
+
+  const items: { productId: string; name: string; quantity: number; price: number }[] = [];
+  for (const rawItem of rawItems) {
+    if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) return null;
+    const item = rawItem as Record<string, unknown>;
+    const productId = cleanText(item.productId, 100);
+    const name = cleanText(item.name, 200);
+    const quantity = Math.floor(Number(item.quantity));
+    const price = Number(item.price);
+    if (!name || !Number.isFinite(quantity) || quantity < 1 || quantity > 99 || !Number.isFinite(price) || price < 0) return null;
+    items.push({ productId, name, quantity, price: Math.round(price) });
+  }
+
+  const totalAmount = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const createdAt = cleanText(input.createdAt, 80) || new Date().toLocaleString("vi-VN");
+
+  return { fullName, phoneNumber, address, note, items, totalAmount, createdAt, status: "preparing" };
+}
+
+function buildPublicConsultation(raw: unknown): { id: string; name: string; phone: string; message: string; createdAt: string; status: "pending" } | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const input = raw as Record<string, unknown>;
+
+  const name = cleanText(input.name, 120);
+  const phone = normalizePhoneNumber(cleanText(input.phone, 30));
+  const message = cleanText(input.message, 1000);
+  if (!name || !isValidPhoneNumber(phone)) return null;
+
+  return {
+    id: cleanText(input.id, 60) || `CST-${Date.now()}`,
+    name,
+    phone,
+    message,
+    createdAt: cleanText(input.createdAt, 80) || new Date().toLocaleString("vi-VN"),
+    status: "pending",
+  };
+}
+
 type CreateAppOptions = {
   serveClient?: boolean;
 };
@@ -922,22 +986,23 @@ export async function createApp(options: CreateAppOptions = {}) {
     }
   });
 
-  app.get("/api/orders", async (req, res) => {
+  // Customer orders contain personal data (name, phone, address) — admin only.
+  app.get("/api/orders", requireAdmin, async (req, res) => {
     const db = await loadDB();
     res.json(db.orders);
   });
 
   app.post("/api/orders", async (req, res) => {
-    const { order } = req.body;
+    const order = buildPublicOrder(req.body?.order);
     if (!order) {
-       res.status(400).json({ error: "Invalid order data" });
-       return;
+      res.status(400).json({ success: false, error: "Invalid order data" });
+      return;
     }
     const db = await loadDB();
     db.orders = [order, ...db.orders];
-    const saved = await saveDB(db);
+    await saveDB(db);
     void notifyTelegramNewOrder(order);
-    res.json({ success: true, orders: saved.orders });
+    res.json({ success: true, order });
   });
 
   app.post("/api/set_orders", requireAdmin, async (req, res) => {
@@ -957,16 +1022,16 @@ export async function createApp(options: CreateAppOptions = {}) {
   });
 
   app.post("/api/consultations", async (req, res) => {
-    const { consultation } = req.body;
+    const consultation = buildPublicConsultation(req.body?.consultation);
     if (!consultation) {
-      res.status(400).json({ error: "Invalid consultation data" });
+      res.status(400).json({ success: false, error: "Invalid consultation data" });
       return;
     }
     const db = await loadDB();
     db.consultations = [consultation, ...(db.consultations || [])];
-    const saved = await saveDB(db);
+    await saveDB(db);
     void notifyTelegramNewConsultation(consultation);
-    res.json({ success: true, consultations: saved.consultations });
+    res.json({ success: true, consultation });
   });
 
   app.post("/api/telegram/test", requireAdmin, async (req, res) => {

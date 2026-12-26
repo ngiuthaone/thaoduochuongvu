@@ -1,7 +1,8 @@
 import { useState, FormEvent } from "react";
-import { X, CheckCircle, PhoneCall, Calendar, Receipt, Gift, ShoppingBag, Truck } from "lucide-react";
+import { X, CheckCircle, PhoneCall, Calendar, Receipt, Truck } from "lucide-react";
 import { CartItem, OrderDetails } from "../types";
 import { vietnamProvinces } from "../data/vietnam";
+import { useOverlay } from "../utils/overlay";
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -11,15 +12,14 @@ interface CheckoutModalProps {
   clearCart: () => void;
 }
 
-export default function CheckoutModal({
-  isOpen,
+const normalizePhone = (value: string) => value.replace(/[\s.\-()]/g, "");
+
+function CheckoutModalContent({
   onClose,
   cart,
   onOrderSuccess,
   clearCart,
-}: CheckoutModalProps) {
-  if (!isOpen) return null;
-
+}: Omit<CheckoutModalProps, "isOpen">) {
   const [fullName, setFullName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [address, setAddress] = useState("");
@@ -27,9 +27,16 @@ export default function CheckoutModal({
   const [district, setDistrict] = useState("");
   const [note, setNote] = useState("");
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [generatedOrderCode, setGeneratedOrderCode] = useState("");
   const [orderTimeText, setOrderTimeText] = useState("");
   const [errorText, setErrorText] = useState("");
+
+  // Closing before submitting keeps the cart intact; closing after a successful order clears it.
+  const handleClose = () => {
+    if (isSubmitted) clearCart();
+    onClose();
+  };
+
+  useOverlay(true, handleClose);
 
   const totalAmount = cart.reduce(
     (sum, item) => sum + item.product.price * item.quantity,
@@ -44,6 +51,11 @@ export default function CheckoutModal({
     e.preventDefault();
     setErrorText("");
 
+    if (cart.length === 0) {
+      setErrorText("Giỏ hàng của bạn đang trống. Vui lòng chọn sản phẩm trước khi đặt hàng.");
+      return;
+    }
+
     if (!fullName.trim() || !phoneNumber.trim() || !address.trim()) {
       setErrorText("Vui lòng điền đầy đủ các thông tin bắt buộc (*)");
       return;
@@ -54,78 +66,77 @@ export default function CheckoutModal({
       return;
     }
 
-    // Basic phone validation
-    const phoneRegex = /^[0-9+ ]{9,13}$/;
-    if (!phoneRegex.test(phoneNumber.trim())) {
+    // Accept 9-11 digits with an optional leading "+" (spaces, dots, dashes and parentheses ignored)
+    const cleanedPhone = normalizePhone(phoneNumber);
+    if (!/^\+?\d{9,11}$/.test(cleanedPhone)) {
       setErrorText("Số điện thoại không khả dụng. Vui lòng nhập đúng 9 - 11 chữ số.");
       return;
     }
 
-    // Generate real invoice order code
     const randomNum = Math.floor(1000 + Math.random() * 9000);
     const code = `HV-${randomNum}`;
-    
+
     const now = new Date();
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    const date = String(now.getDate()).padStart(2, '0');
-    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const hours = String(now.getHours()).padStart(2, "0");
+    const minutes = String(now.getMinutes()).padStart(2, "0");
+    const date = String(now.getDate()).padStart(2, "0");
+    const month = String(now.getMonth() + 1).padStart(2, "0");
     const year = now.getFullYear();
     const formattedTime = `${hours}:${minutes}, Ngày ${date}/${month}/${year}`;
     setOrderTimeText(formattedTime);
-    
+
     const newOrder: OrderDetails = {
       fullName: fullName.trim(),
-      phoneNumber: phoneNumber.trim(),
+      phoneNumber: cleanedPhone,
       address: `${address.trim()}, ${district}, ${province}`,
       note: note.trim(),
-      items: cart.map(item => ({
+      items: cart.map((item) => ({
         productId: item.product.id,
         name: item.product.name,
         quantity: item.quantity,
-        price: item.product.price
+        price: item.product.price,
       })),
       totalAmount: totalAmount,
       createdAt: formattedTime,
-      status: "preparing"
+      status: "preparing",
     };
 
-    setGeneratedOrderCode(code);
     setIsSubmitted(true);
     onOrderSuccess(code, newOrder);
   };
 
-  const handleSuccessClose = () => {
-    clearCart();
-    setIsSubmitted(false);
-    onClose();
-  };
+  // Keep the submitted phone human-readable on the success screen (original spacing preserved)
+  const displayPhone = phoneNumber.trim();
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
       {/* Backdrop */}
-      <div 
+      <div
         className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
-        onClick={handleSuccessClose}
+        onClick={handleClose}
       />
 
       {/* Modal Card */}
-      <div className="relative bg-[#faf8f4] w-full max-w-xl rounded-t-2xl sm:rounded-2xl shadow-2xl border border-[#e6dfd3] max-h-[100dvh] sm:max-h-[90vh] overflow-y-auto z-10 transform scale-100 transition-all duration-300">
-        
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Đặt hàng nhanh"
+        className="relative bg-[#faf8f4] w-full max-w-xl rounded-t-2xl sm:rounded-2xl shadow-2xl border border-[#e6dfd3] max-h-[100dvh] sm:max-h-[90vh] overflow-y-auto z-10 transform scale-100 transition-all duration-300"
+      >
         {/* Close button icon */}
         <button
-          onClick={handleSuccessClose}
-          className="absolute right-3 sm:right-4 top-3 sm:top-4 p-2 rounded-full hover:bg-slate-100 text-slate-500 cursor-pointer"
+          type="button"
+          onClick={handleClose}
+          className="absolute right-3 sm:right-4 top-3 sm:top-4 p-2 rounded-full hover:bg-slate-100 text-slate-500 cursor-pointer z-20"
           aria-label="Đóng"
         >
           <X className="w-5 h-5" />
         </button>
 
         <div className="p-4 sm:p-8 pb-[max(1rem,env(safe-area-inset-bottom))]">
-          
           {!isSubmitted ? (
             /* PHASE 1: FILL FORM */
-            <form onSubmit={handleOrderSubmission} className="space-y-6">
+            <form onSubmit={handleOrderSubmission} noValidate className="space-y-6">
               <div className="text-center">
                 <h3 className="font-serif text-lg sm:text-2xl font-bold text-[#153020] pr-8 sm:pr-0">ĐẶT HÀNG NHANH</h3>
                 <div className="text-slate-600 text-xs mt-2 leading-relaxed font-sans max-w-sm mx-auto space-y-0.5">
@@ -138,7 +149,7 @@ export default function CheckoutModal({
 
               {/* Error label */}
               {errorText && (
-                <div className="bg-red-50 text-red-700 text-xs px-4 py-2.5 rounded-md border border-red-200 font-sans">
+                <div role="alert" className="bg-red-50 text-red-700 text-xs px-4 py-2.5 rounded-md border border-red-200 font-sans">
                   ⚠ {errorText}
                 </div>
               )}
@@ -153,6 +164,7 @@ export default function CheckoutModal({
                   <input
                     type="text"
                     required
+                    autoComplete="name"
                     placeholder="Ví dụ: Nguyễn Văn A"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
@@ -168,6 +180,7 @@ export default function CheckoutModal({
                   <input
                     type="tel"
                     required
+                    autoComplete="tel"
                     placeholder="Ví dụ: 0987654321"
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
@@ -183,6 +196,7 @@ export default function CheckoutModal({
                   <input
                     type="text"
                     required
+                    autoComplete="street-address"
                     placeholder="Số nhà, ngõ ngách, tên đường, xã, thôn"
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
@@ -255,7 +269,7 @@ export default function CheckoutModal({
                   <Receipt className="w-4 h-4 text-slate-700" />
                   <span>Tóm tắt đơn hàng ({cart.reduce((sum, i) => sum + i.quantity, 0)} món)</span>
                 </div>
-                
+
                 <div className="max-h-24 overflow-y-auto space-y-1 text-xs text-[#3d4940] pr-1 font-sans">
                   {cart.map((item) => (
                     <div key={item.product.id} className="flex flex-col min-[390px]:flex-row min-[390px]:justify-between min-[390px]:items-center gap-0.5 py-1 border-b border-white/40">
@@ -341,14 +355,15 @@ export default function CheckoutModal({
                 <div>
                   <h4 className="font-bold text-[#153020] font-serif text-xs">XÁC MINH NHANH TRONG 15 PHÚT</h4>
                   <p className="text-[11px] text-[#2c3d31] leading-relaxed mt-1 font-sans">
-                    Thảo Dược Hương Vũ sẽ liên hệ tới số điện thoại <span className="font-bold text-[#8f2d24]">{phoneNumber}</span> để xác minh địa chỉ giao hàng và đóng gói đơn hàng đúng chuẩn cho bạn!
+                    Thảo Dược Hương Vũ sẽ liên hệ tới số điện thoại <span className="font-bold text-[#8f2d24]">{displayPhone}</span> để xác minh địa chỉ giao hàng và đóng gói đơn hàng đúng chuẩn cho bạn!
                   </p>
                 </div>
               </div>
 
               <div className="pt-4 flex flex-col justify-center sm:flex-row gap-3">
                 <button
-                  onClick={handleSuccessClose}
+                  type="button"
+                  onClick={handleClose}
                   className="px-6 py-3 bg-[#153020] hover:bg-[#8f2d24] text-white text-xs font-bold tracking-wider rounded-lg transition-all shadow cursor-pointer uppercase h-11"
                 >
                   TIẾP TỤC MUA SẮM
@@ -356,9 +371,14 @@ export default function CheckoutModal({
               </div>
             </div>
           )}
-
         </div>
       </div>
     </div>
   );
+}
+
+export default function CheckoutModal(props: CheckoutModalProps) {
+  if (!props.isOpen) return null;
+
+  return <CheckoutModalContent {...props} />;
 }

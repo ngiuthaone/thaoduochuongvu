@@ -45,12 +45,18 @@ export default function ProductsPage({
   onAddToCart,
   onCategoryChange,
 }: ProductsPageProps) {
-  const [activeCategory, setActiveCategory] = useState(initialCategory || "all");
+  // Unknown / stale category links should gracefully fall back to "Tất cả sản phẩm" instead of an empty page.
+  const normalizeCategory = (categoryId: string) =>
+    categoryId === "all" || categories.some((category) => category.id === categoryId)
+      ? categoryId
+      : "all";
+
+  const [activeCategory, setActiveCategory] = useState(() => normalizeCategory(initialCategory || "all"));
   const [sortMode, setSortMode] = useState<SortMode>("recommended");
 
   useEffect(() => {
-    setActiveCategory(initialCategory || "all");
-  }, [initialCategory]);
+    setActiveCategory(normalizeCategory(initialCategory || "all"));
+  }, [initialCategory, categories]);
 
   const activeCategoryData = useMemo(() => {
     return categories.find((category) => category.id === activeCategory);

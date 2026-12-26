@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { Leaf, ArrowRight, Eye, ShoppingCart, Filter, Search, X } from "lucide-react";
 import { Product, Category } from "../types";
+import { matchesProductSearch } from "../utils/search";
+import { useOverlay } from "../utils/overlay";
 
 function getProductBadge(product: Product) {
   if (product.badge === "không hiện") return null;
@@ -56,6 +58,14 @@ export default function Products({
   const handleCatalogAddToCart = (product: Product) => {
     onAddToCart(product);
   };
+  const closeCatalog = () => {
+    setIsCatalogOpen(false);
+    setCatalogSearch("");
+  };
+  useOverlay(isCatalogOpen, closeCatalog);
+
+  const trimmedSearchQuery = searchQuery.trim();
+  const isSearching = trimmedSearchQuery !== "";
 
   // Sync state tab whenever parent selectedCategoryFilter changes
   useEffect(() => {
@@ -102,10 +112,7 @@ export default function Products({
     }
     // 2. Filter by search input inside the modal (Vietnamese accent-insensitive)
     if (catalogSearch.trim() !== "") {
-      const searchClean = catalogSearch.toLowerCase().trim();
-      const nameClean = p.name.toLowerCase();
-      const descClean = (p.description || "").toLowerCase();
-      return nameClean.includes(searchClean) || descClean.includes(searchClean);
+      return matchesProductSearch(p, catalogSearch);
     }
     return true;
   });
@@ -127,9 +134,9 @@ export default function Products({
                 <Leaf className="w-5 h-5" />
               </span>
               <h2 className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-[#153020]">
-                {searchQuery ? (
+                {isSearching ? (
                   <>
-                    Kết quả tìm kiếm cho: <span className="text-[#8f2d24]">“{searchQuery}”</span>
+                    Kết quả tìm kiếm cho: <span className="text-[#8f2d24]">“{trimmedSearchQuery}”</span>
                   </>
                 ) : (
                   title || "SẢN PHẨM MỚI THU HOẠCH"
@@ -196,13 +203,22 @@ export default function Products({
         {landingProducts.length === 0 ? (
           <div className="text-center py-16 bg-[#fcfaf7] rounded-xl border border-[#e6dfd3] max-w-lg mx-auto">
             <Filter className="w-12 h-12 text-[#a1b8aa] mx-auto mb-3" />
-            <p className="text-[#153020] font-sans font-medium text-base">Hiện không tìm thấy sản phẩm phù hợp</p>
-            <p className="text-slate-500 text-xs mt-1">Vui lòng thử bộ lọc danh mục khác!</p>
+            <p className="text-[#153020] font-sans font-medium text-base">
+              {isSearching ? "Không tìm thấy sản phẩm phù hợp với từ khóa" : "Hiện không tìm thấy sản phẩm phù hợp"}
+            </p>
+            <p className="text-slate-500 text-xs mt-1">
+              {isSearching
+                ? `Không có kết quả cho “${trimmedSearchQuery}”. Vui lòng thử từ khóa khác hoặc xem tất cả sản phẩm.`
+                : "Vui lòng thử bộ lọc danh mục khác!"}
+            </p>
             <button
-              onClick={() => handleTabChange("all")}
+              onClick={() => {
+                if (setSearchQuery) setSearchQuery("");
+                handleTabChange("all");
+              }}
               className="mt-4 px-4 py-2 bg-[#153020] text-white rounded-lg text-xs font-medium hover:bg-[#1f472f] cursor-pointer"
             >
-              Danh mục Tất Cả
+              {isSearching ? "Xóa tìm kiếm & xem tất cả" : "Danh mục Tất Cả"}
             </button>
           </div>
         ) : (
@@ -355,10 +371,8 @@ export default function Products({
 
               {/* Close Button top-right */}
               <button
-                onClick={() => {
-                  setIsCatalogOpen(false);
-                  setCatalogSearch("");
-                }}
+                onClick={closeCatalog}
+                aria-label="Đóng cửa hàng"
                 className="absolute top-4 right-4 md:static p-2 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -491,10 +505,7 @@ export default function Products({
                 🛡️ Cam kết thảo dược 100% tự nhiên nguyên chất, bảo quản nghiêm ngặt.
               </span>
               <button
-                onClick={() => {
-                  setIsCatalogOpen(false);
-                  setCatalogSearch("");
-                }}
+                onClick={closeCatalog}
                 className="px-5 py-2 bg-[#153020] hover:bg-[#8f2d24] text-white text-xs font-bold rounded-lg transition-all duration-200 uppercase cursor-pointer"
               >
                 Đóng cửa hàng

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Search, ShoppingCart, ChevronDown, Menu, X, Leaf, PhoneCall, Truck, FileText, CheckCircle2 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { CartItem, Category, ContactData } from "../types";
+import { useOverlay } from "../utils/overlay";
 
 interface HeaderProps {
   cart: CartItem[];
@@ -31,6 +32,10 @@ export default function Header({
   const [activePolicy, setActivePolicy] = useState<"shipping" | "terms" | null>(null);
 
   const totalQuantity = cart.reduce((sum, item) => sum + item.quantity, 0);
+
+  // Lock page scroll for the mobile menu / policy sheet and close the top-most one on Escape.
+  useOverlay(isMobileMenuOpen, () => setIsMobileMenuOpen(false));
+  useOverlay(Boolean(activePolicy), () => setActivePolicy(null));
 
   // Monitor scrolling to compress header and add frosted effect
   useEffect(() => {

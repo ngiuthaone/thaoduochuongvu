@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { X, Trash2, ShoppingBag, ArrowRight, Truck, CheckCircle } from "lucide-react";
 import { CartItem } from "../types";
+import { useOverlay } from "../utils/overlay";
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -25,12 +26,14 @@ export default function CartDrawer({
 }: CartDrawerProps) {
   const listRef = useRef<HTMLDivElement | null>(null);
 
+  // Lock page scroll while the drawer is open and close it on Escape (top-most overlay only).
+  useOverlay(isOpen, onClose);
+
   // Bring the freshly added product into view (and highlight it) without covering anything
   useEffect(() => {
     if (!isOpen || !addedNotice || !listRef.current) return;
-    const item = Array.from(listRef.current.querySelectorAll<HTMLElement>("[data-cart-item]")).find(
-      (el) => el.dataset.cartItem === addedNotice.productId
-    );
+    const items = Array.from(listRef.current.querySelectorAll("[data-cart-item]")) as HTMLElement[];
+    const item = items.find((el) => el.dataset.cartItem === addedNotice.productId);
     if (item && typeof item.scrollIntoView === "function") {
       item.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }

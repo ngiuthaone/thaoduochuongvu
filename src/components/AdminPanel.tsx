@@ -45,8 +45,6 @@ export default function AdminPanel({
   consultations,
   setConsultations,
 }: AdminPanelProps) {
-  if (!isOpen) return null;
-
   // Authentication states
   // Authentication states
   const [isAuthenticated, setIsAuthenticated] = useState(false);

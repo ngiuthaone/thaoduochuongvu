@@ -33,10 +33,11 @@ export default function Categories({ onCategorySelect, categories, title }: Cate
         {/* Featured category list: compact on tablet, spacious on desktop */}
         <div className="flex gap-4 sm:gap-5 overflow-x-auto scrollbar-none pb-2 -mx-4 px-4 sm:mx-0 sm:px-0">
           {categories.map((category: Category) => (
-            <div
+            <button
               key={category.id}
+              type="button"
               onClick={() => onCategorySelect(`cat-${category.id}`)}
-              className="group relative flex items-center shrink-0 w-[320px] sm:w-[360px] lg:w-[390px] bg-gradient-to-br from-[#fbf9f5] to-[#f3ebd9] hover:to-[#ebdfc6] border border-[#e6dfd3] p-4 rounded-xl shadow-sm hover:shadow-md cursor-pointer transition-all duration-300 transform hover:-translate-y-1 h-[136px] sm:h-[148px] overflow-hidden"
+              className="group relative flex items-center text-left shrink-0 w-[320px] sm:w-[360px] lg:w-[390px] bg-gradient-to-br from-[#fbf9f5] to-[#f3ebd9] hover:to-[#ebdfc6] border border-[#e6dfd3] p-4 rounded-xl shadow-sm hover:shadow-md cursor-pointer transition-all duration-300 transform hover:-translate-y-1 h-[136px] sm:h-[148px] overflow-hidden focus:outline-none focus-visible:ring-2 focus-visible:ring-[#153020]"
             >
               {/* Semicircular / Styled Circular Left image thumbnail */}
               <div className="relative w-24 h-24 sm:w-26 sm:h-26 flex-shrink-0 mr-4 rounded-xl overflow-hidden border border-[#dfd4c0]/80 shadow-inner">
@@ -63,7 +64,7 @@ export default function Categories({ onCategorySelect, categories, title }: Cate
               <div className="absolute right-4 bottom-4 w-8 h-8 rounded-full bg-[#153020] text-[#faf6f0] flex items-center justify-center transform group-hover:bg-[#8f2d24] group-hover:scale-105 transition-all duration-300 shadow">
                 <ArrowRight className="w-4 h-4" />
               </div>
-            </div>
+            </button>
           ))}
         </div>
       </div>
