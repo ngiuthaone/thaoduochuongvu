@@ -77,11 +77,7 @@ export default function Hero({ onExploreClick, heroImage, contactData }: HeroPro
             loading={idx === 0 ? "eager" : "lazy"}
             fetchPriority={idx === 0 ? "high" : "auto"}
             decoding="async"
-            className={`absolute inset-0 w-full h-full object-cover ${
-              idx === currentIndex 
-                ? (images.length > 1 ? "animate-pan-horizontal" : "animate-pan-horizontal-loop") 
-                : ""
-            }`}
+            className="absolute inset-0 w-full h-full object-cover object-[30%_center] md:object-center"
             referrerPolicy="no-referrer"
           />
         ))}
