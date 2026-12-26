@@ -95,7 +95,7 @@ const defaultContact = {
   showContactSection: true
 };
 
-const defaultHeroImage = "/src/assets/images/hero_vietnam_mountains_new_1781779741604.jpg";
+const defaultHeroImage = "/src/assets/images/hero_nui_rung_huong_vu.jpg";
 
 function getDefaultDB(): DBState {
   return {

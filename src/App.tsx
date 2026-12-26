@@ -47,7 +47,7 @@ const safeGetItem = (key: string): string | null => {
   }
 };
 
-const DEFAULT_HERO_IMAGE = "/api/static-image/hero_vietnam_mountains_new_1781779741604.jpg";
+const DEFAULT_HERO_IMAGE = "/api/static-image/hero_nui_rung_huong_vu.jpg";
 
 function normalizeHeroImageValue(value: string): string {
   if (!value) return value;
