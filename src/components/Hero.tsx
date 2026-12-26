@@ -118,10 +118,10 @@ export default function Hero({ onExploreClick, heroImage, contactData }: HeroPro
       <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 text-center md:text-left">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
           {/* Empty column on left to let the ethnic woman image stand out on large viewports */}
-          <div className="hidden md:block md:col-span-5 h-[350px] lg:h-[450px]" />
+          <div className="hidden md:block md:col-span-5 lg:col-span-6 h-[350px] lg:h-[450px]" />
 
           {/* Slogan and Brand Column on Right */}
-          <div className="col-span-1 md:col-span-7 flex flex-col items-center md:items-start text-center md:text-left space-y-6 [text-shadow:0_1px_2px_rgba(0,0,0,0.9),0_6px_24px_rgba(0,0,0,0.65)]">
+          <div className="col-span-1 md:col-span-7 lg:col-span-6 flex flex-col items-center md:items-start text-center md:text-left space-y-6 [text-shadow:0_1px_2px_rgba(0,0,0,0.9),0_6px_24px_rgba(0,0,0,0.65)]">
             <motion.div
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
