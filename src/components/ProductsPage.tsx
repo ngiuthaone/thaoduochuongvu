@@ -181,7 +181,12 @@ export default function ProductsPage({
                     key={product.id}
                     className="group relative flex flex-col bg-white border border-[#e8dfcf] rounded-xl overflow-hidden shadow-sm hover:shadow-xl hover:border-[#153020]/25 transition-all duration-300"
                   >
-                    <div className="relative aspect-square bg-[#f3eadc] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => onProductClick(product)}
+                      aria-label={`Xem chi tiết ${product.name}`}
+                      className="relative block aspect-square w-full bg-[#f3eadc] overflow-hidden text-left cursor-pointer touch-manipulation"
+                    >
                       <img
                         src={product.image}
                         alt={product.name}
@@ -189,29 +194,17 @@ export default function ProductsPage({
                         referrerPolicy="no-referrer"
                       />
                       {badge && (
-                        <span className={`absolute top-3 left-3 text-white text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-md shadow ${badge.bg}`}>
+                        <span className={`pointer-events-none absolute top-3 left-3 text-white text-[10px] font-bold tracking-wider uppercase px-2.5 py-1 rounded-md shadow ${badge.bg}`}>
                           {badge.text}
                         </span>
                       )}
-                      <div className="absolute inset-0 bg-[#153020]/40 opacity-0 group-hover:opacity-100 flex items-center justify-center gap-3 transition-opacity duration-300">
-                        <button
-                          type="button"
-                          onClick={() => onProductClick(product)}
-                          className="p-3 bg-white hover:bg-[#153020] text-[#153020] hover:text-white rounded-full shadow-lg cursor-pointer transition-colors"
-                          title="Xem chi tiết"
-                        >
-                          <Eye className="w-5 h-5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onAddToCart(product)}
-                          className="p-3 bg-white hover:bg-[#8f2d24] text-[#153020] hover:text-white rounded-full shadow-lg cursor-pointer transition-colors"
-                          title="Thêm vào giỏ"
-                        >
-                          <ShoppingCart className="w-5 h-5" />
-                        </button>
-                      </div>
-                    </div>
+                      <span className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center bg-gradient-to-t from-black/55 to-transparent pb-3 pt-8 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-300">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#153020] shadow">
+                          <Eye className="w-3.5 h-3.5" />
+                          Xem chi tiết
+                        </span>
+                      </span>
+                    </button>
 
                     <div className="p-4 flex flex-1 flex-col">
                       <div className="mb-2 flex items-center justify-between gap-2">
