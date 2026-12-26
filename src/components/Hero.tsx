@@ -87,6 +87,12 @@ export default function Hero({ onExploreClick, heroImage, contactData }: HeroPro
         ))}
       </div>
 
+      {/* Readability scrims: darken the copy side while keeping the left-side subject bright */}
+      <div className="pointer-events-none absolute inset-0 z-[1] bg-[#081a11]/55 md:hidden" />
+      <div className="pointer-events-none absolute inset-0 z-[1] hidden md:block bg-gradient-to-l from-[#081a11]/92 via-[#081a11]/55 to-transparent" />
+      <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-[#081a11]/70 via-transparent to-transparent" />
+      <div className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 h-[70%] w-[62%] z-[1] bg-[radial-gradient(ellipse_at_center,rgba(6,24,15,0.38)_0%,rgba(6,24,15,0.2)_45%,transparent_72%)] blur-2xl" />
+
       {/* Slide Index Dot Navigation indicators */}
       {images.length > 1 && (
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-25 flex space-x-2.5">
@@ -115,7 +121,7 @@ export default function Hero({ onExploreClick, heroImage, contactData }: HeroPro
           <div className="hidden md:block md:col-span-5 h-[350px] lg:h-[450px]" />
 
           {/* Slogan and Brand Column on Right */}
-          <div className="col-span-1 md:col-span-7 flex flex-col items-center md:items-start text-center md:text-left space-y-6 [text-shadow:_0_2px_16px_rgb(0_0_0_/_55%)]">
+          <div className="col-span-1 md:col-span-7 flex flex-col items-center md:items-start text-center md:text-left space-y-6 [text-shadow:0_1px_2px_rgba(0,0,0,0.9),0_6px_24px_rgba(0,0,0,0.65)]">
             <motion.div
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -132,14 +138,14 @@ export default function Hero({ onExploreClick, heroImage, contactData }: HeroPro
               transition={{ duration: 0.8, delay: 0.1 }}
               className="space-y-2 select-none"
             >
-              <h3 className="font-serif italic text-xl md:text-2xl text-[#d4af37] tracking-wider font-light">
+              <h3 className="font-serif italic text-xl md:text-2xl text-[#f3d27a] tracking-wider font-light drop-shadow-[0_2px_10px_rgba(0,0,0,0.6)]">
                 {bannerSubtitle}
               </h3>
               <h2 className="font-serif text-5xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight leading-tight uppercase drop-shadow-2xl">
                 {bannerTitle}
               </h2>
-              <div className="h-0.5 w-24 bg-[#d4af37] mx-auto md:mx-0 my-3 rounded-full" />
-              <p className="font-sans text-xs md:text-sm text-yellow-100 tracking-[0.2em] font-bold uppercase w-full max-w-[280px] sm:max-w-none truncate sm:whitespace-normal">
+              <div className="h-0.5 w-24 bg-[#f3d27a] mx-auto md:mx-0 my-3 rounded-full" />
+              <p className="font-sans text-xs md:text-sm text-[#f7e3a3] tracking-[0.2em] font-bold uppercase w-full max-w-[280px] sm:max-w-none truncate sm:whitespace-normal">
                 {bannerTagline}
               </p>
             </motion.div>
@@ -150,22 +156,22 @@ export default function Hero({ onExploreClick, heroImage, contactData }: HeroPro
               transition={{ duration: 0.8, delay: 0.2 }}
               className="space-y-4 max-w-lg"
             >
-              <p className="text-sm sm:text-base leading-relaxed text-slate-100 font-sans font-light">
+              <p className="text-sm sm:text-base leading-relaxed text-white/95 font-sans font-light">
                 {bannerDesc}
               </p>
               
               {/* Trust markers */}
-              <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-6 gap-y-2 pt-2 border-t border-white/10 text-xs text-slate-300">
-                <div className="flex items-center space-x-1">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#d4af37]" />
+              <div className="flex flex-wrap items-center justify-center md:justify-start gap-x-5 gap-y-1.5 rounded-2xl sm:rounded-full bg-[#07130c]/45 backdrop-blur-sm px-4 py-2.5 border border-white/15 text-xs text-white/90 w-fit mx-auto md:mx-0 [text-shadow:0_1px_2px_rgba(0,0,0,0.8)]">
+                <div className="flex items-center space-x-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#f3d27a] shrink-0" />
                   <span>Cam kết chính phẩm</span>
                 </div>
-                <div className="flex items-center space-x-1">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#d4af37]" />
+                <div className="flex items-center space-x-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#f3d27a] shrink-0" />
                   <span>Không chất bảo quản</span>
                 </div>
-                <div className="flex items-center space-x-1">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-[#d4af37]" />
+                <div className="flex items-center space-x-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#f3d27a] shrink-0" />
                   <span>Giao toàn quốc</span>
                 </div>
               </div>
