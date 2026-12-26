@@ -29,6 +29,34 @@ export const categories: Category[] = [
 
 export const products: Product[] = [
   {
+    id: "sam-cat-canh-tuoi",
+    name: "Sâm Cát Cánh Tươi 1kg",
+    category: "re-thao-duoc",
+    price: 167000,
+    rating: 5,
+    reviewsCount: 1,
+    image: "/api/static-image/sam_cat_canh_tuoi_1.jpg",
+    images: [
+      "/api/static-image/sam_cat_canh_tuoi_1.jpg",
+      "/api/static-image/sam_cat_canh_tuoi_2.jpg",
+      "/api/static-image/sam_cat_canh_tuoi_3.jpg",
+      "/api/static-image/sam_cat_canh_tuoi_4.jpg",
+      "/api/static-image/sam_cat_canh_tuoi_5.jpg",
+    ],
+    description: "Sâm cát cánh tươi 1kg – củ tươi trắng ngà, rễ nhiều, thơm mùi thảo mộc tự nhiên. Sản phẩm hàng Việt Nam, thích hợp pha trà, ngâm rượu, hầm gà hoặc nấu canh cho cả gia đình.",
+    benefits: [
+      "Pha trà thơm dịu, dễ uống mỗi ngày",
+      "Ngâm rượu cùng rượu nếp, hương vị hài hòa",
+      "Hầm gà, ninh xương bồi bổ cho cả nhà",
+      "Nấu canh ngọt thanh, đậm đà vị tự nhiên",
+      "Đóng gói 1kg tiện lợi, dùng được nhiều lần",
+    ],
+    usage: "Rửa sạch, thái lát vừa dùng. Pha trà: hãm với nước sôi khoảng 10 phút. Ngâm rượu: ngâm cùng rượu nếp. Hầm gà hoặc nấu canh: cho vào nồi ninh đến khi mềm, tạo vị ngọt thanh tự nhiên.",
+    isNew: true,
+    badge: "mới",
+    showOnLanding: true,
+  },
+  {
     id: "tra-atiso",
     name: "Trà Atiso Túi Lọc",
     category: "tra-thao-duoc",
