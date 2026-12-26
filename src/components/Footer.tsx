@@ -283,6 +283,7 @@ export default function Footer({ onNavigate, contactData, onAddConsultation }: F
             <button onClick={() => setActivePolicy("shipping")} className="hover:text-[#d4af37] cursor-pointer">Chính sách vận chuyển</button>
             <button onClick={() => setActivePolicy("privacy")} className="hover:text-[#d4af37] cursor-pointer">Bảo mật thông tin</button>
             <button onClick={() => setActivePolicy("terms")} className="hover:text-[#d4af37] cursor-pointer">Điều khoản mua hàng</button>
+            <a href="/admin" className="hover:text-[#d4af37] transition-colors" aria-label="Trang quản trị">Quản trị</a>
           </div>
         </div>
 

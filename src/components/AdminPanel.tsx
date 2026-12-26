@@ -2,7 +2,7 @@ import { useState, useRef, FormEvent, ChangeEvent, useEffect } from "react";
 import { 
   X, Plus, Edit, Trash2, Image, Receipt, ShoppingBag, 
   Save, Undo, CheckCircle, Sparkles, Sliders, Eye, BookOpen, FolderOpen, Phone, PhoneCall, Check,
-  ChevronLeft, ChevronRight, Menu, TrendingUp, BarChart2, ArrowUp, ArrowDown
+  ChevronLeft, ChevronRight, Menu, TrendingUp, BarChart2, ArrowUp, ArrowDown, ExternalLink
 } from "lucide-react";
 import { Product, OrderDetails, Category, AboutUsData, ContactData, ConsultationRequest } from "../types";
 
@@ -1084,13 +1084,26 @@ export default function AdminPanel({
               <p className="text-[9px] sm:text-[10px] text-slate-300 font-sans tracking-widest uppercase">Thảo Dược Hương Vũ</p>
             </div>
           </div>
-          <button
-            onClick={handleClose}
-            className="p-2 rounded-full hover:bg-white/10 text-white cursor-pointer transition-colors"
-            aria-label="Đóng"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <a
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Mở trang bán hàng trong tab mới"
+              title="Xem trang bán hàng (mở tab mới)"
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-white/10 hover:bg-[#d4af37]/20 border border-white/15 hover:border-[#d4af37]/40 text-white text-[11px] font-semibold transition-colors"
+            >
+              <ExternalLink className="w-4 h-4 text-[#d4af37]" />
+              <span className="hidden sm:inline">Xem cửa hàng</span>
+            </a>
+            <button
+              onClick={handleClose}
+              className="p-2 rounded-full hover:bg-white/10 text-white cursor-pointer transition-colors"
+              aria-label="Đóng"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Dynamic Toast feedback */}
