@@ -162,6 +162,27 @@ function normalizeDB(parsed: Partial<DBState>): DBState {
   };
 }
 
+// The public API replaces stored images with same-origin proxy URLs such as
+// /api/product-image/:id/0. Those URLs are for rendering only and must never be
+// persisted back into the database by the admin panel.
+const ADMIN_PROXY_IMAGE_PREFIXES = ["/api/hero-image/", "/api/product-image/", "/api/category-image/"];
+
+function hasUnresolvedAdminImageProxy(value: unknown): boolean {
+  if (typeof value === "string") {
+    if (value.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(value);
+        if (Array.isArray(parsed)) return parsed.some((item) => hasUnresolvedAdminImageProxy(item));
+      } catch {
+        // Not a JSON list; check the raw string below.
+      }
+    }
+    return ADMIN_PROXY_IMAGE_PREFIXES.some((prefix) => value.startsWith(prefix));
+  }
+  if (Array.isArray(value)) return value.some((item) => hasUnresolvedAdminImageProxy(item));
+  return false;
+}
+
 function getHeroImagesArray(value: string): string[] {
   try {
     if (value && value.startsWith("[")) {
@@ -913,6 +934,10 @@ export async function createApp(options: CreateAppOptions = {}) {
          res.status(400).json({ error: "Invalid products array" });
          return;
       }
+      if (products.some((product: any) => product && (hasUnresolvedAdminImageProxy(product.image) || hasUnresolvedAdminImageProxy(product.images)))) {
+        res.status(400).json({ error: "Dữ liệu hình ảnh sản phẩm chưa đồng bộ. Vui lòng tải lại trang quản trị rồi thử lại." });
+        return;
+      }
       const db = await loadDB();
       db.products = products;
       const saved = await saveDB(db, { backup: true, label: "products" });
@@ -928,6 +953,10 @@ export async function createApp(options: CreateAppOptions = {}) {
       if (!Array.isArray(categories)) {
          res.status(400).json({ error: "Invalid categories array" });
          return;
+      }
+      if (categories.some((category: any) => category && hasUnresolvedAdminImageProxy(category.image))) {
+        res.status(400).json({ error: "Dữ liệu hình ảnh danh mục chưa đồng bộ. Vui lòng tải lại trang quản trị rồi thử lại." });
+        return;
       }
       const db = await loadDB();
       db.categories = categories;
@@ -976,6 +1005,10 @@ export async function createApp(options: CreateAppOptions = {}) {
       if (typeof heroImage !== "string") {
          res.status(400).json({ error: "Invalid heroImage string" });
          return;
+      }
+      if (hasUnresolvedAdminImageProxy(heroImage)) {
+        res.status(400).json({ error: "Dữ liệu ảnh bìa chưa đồng bộ. Vui lòng tải lại trang quản trị rồi thử lại." });
+        return;
       }
       const db = await loadDB();
       db.heroImage = heroImage;

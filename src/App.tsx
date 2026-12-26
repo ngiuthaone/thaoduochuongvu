@@ -211,14 +211,17 @@ export default function App() {
     if (data.consultations) updateIfChanged(setConsultations, data.consultations);
   }, []);
 
-  const syncServerData = useCallback(() => {
-    fetch("/api/data", { cache: "no-store" })
-      .then((res) => {
-        if (!res.ok) throw new Error("HTTP error " + res.status);
-        return res.json();
-      })
-      .then((data: SiteDataState) => applyServerData(data))
-      .catch((err) => console.error("Error fetching shared site data:", err));
+  const syncServerData = useCallback(async () => {
+    try {
+      const res = await fetch("/api/data", { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP error " + res.status);
+      const data = (await res.json()) as SiteDataState;
+      applyServerData(data);
+      return true;
+    } catch (err) {
+      console.error("Error fetching shared site data:", err);
+      return false;
+    }
   }, [applyServerData]);
 
   const parseAdminResponse = (res: Response) => {
@@ -603,10 +606,16 @@ export default function App() {
   const isAdminRoute = pathname.startsWith("/admin");
   const isProductsRoute = pathname === "/products" || pathname === "/categories";
   const categoryFromUrl = routeUrl.searchParams.get("category") || "all";
-  const renderAdminPanel = (isOpen: boolean, onClose: () => void) => (
+  const renderAdminPanel = (
+    isOpen: boolean,
+    onClose: () => void,
+    variant: "drawer" | "page" = "drawer"
+  ) => (
     <AdminPanel
       isOpen={isOpen}
       onClose={onClose}
+      variant={variant}
+      syncData={syncServerData}
       products={productsList}
       setProducts={handleSetProducts}
       categories={categoriesList}
@@ -630,7 +639,7 @@ export default function App() {
         {renderAdminPanel(true, () => {
           window.history.pushState({}, "", "/");
           window.location.reload();
-        })}
+        }, "page")}
       </div>
     );
   }
@@ -733,6 +742,7 @@ export default function App() {
         addedNotice={addedNotify}
         onDismissAddedNotice={() => setAddedNotify(null)}
         cart={cart}
+        supportPhone={contactData.phone}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveItem}
         onCheckout={handleProceedCheckout}
@@ -743,6 +753,7 @@ export default function App() {
         isOpen={isCheckoutOpen}
         onClose={() => setIsCheckoutOpen(false)}
         cart={cart}
+        supportPhone={contactData.phone}
         onOrderSuccess={(id, orderDetails) => handleAddOrder(orderDetails)}
         clearCart={handleClearCart}
       />

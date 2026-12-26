@@ -9,6 +9,8 @@ interface ProductDetailModalProps {
   onAddToCart: (product: Product, quantity: number) => void;
 }
 
+const MAX_DETAIL_QUANTITY = 99;
+
 interface ProductDetailContentProps {
   product: Product;
   onClose: () => void;
@@ -28,7 +30,8 @@ function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailCo
     return num.toLocaleString("vi-VN") + "đ";
   };
 
-  const handleIncrement = () => setQuantity((prev) => prev + 1);
+  const handleIncrement = () =>
+    setQuantity((prev) => Math.min(prev + 1, MAX_DETAIL_QUANTITY));
   const handleDecrement = () => {
     if (quantity > 1) {
       setQuantity((prev) => prev - 1);
@@ -207,7 +210,8 @@ function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailCo
                       <button
                         type="button"
                         onClick={handleIncrement}
-                        className="h-full px-4 text-[#153020] hover:bg-[#faf6ee] text-lg font-bold cursor-pointer touch-manipulation"
+                        disabled={quantity >= MAX_DETAIL_QUANTITY}
+                        className="h-full px-4 text-[#153020] hover:bg-[#faf6ee] disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent text-lg font-bold cursor-pointer touch-manipulation"
                         aria-label="Tăng"
                       >
                         +
@@ -276,8 +280,9 @@ function ProductDetailContent({ product, onClose, onAddToCart }: ProductDetailCo
                 <button
                   type="button"
                   onClick={handleIncrement}
+                  disabled={quantity >= MAX_DETAIL_QUANTITY}
                   aria-label="Tăng"
-                  className="h-full w-9 flex items-center justify-center text-[#153020] active:bg-[#faf6ee] text-lg font-bold cursor-pointer touch-manipulation"
+                  className="h-full w-9 flex items-center justify-center text-[#153020] active:bg-[#faf6ee] disabled:opacity-40 disabled:cursor-not-allowed text-lg font-bold cursor-pointer touch-manipulation"
                 >
                   +
                 </button>

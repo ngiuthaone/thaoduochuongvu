@@ -7,6 +7,7 @@ interface CartDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   cart: CartItem[];
+  supportPhone?: string;
   onUpdateQuantity: (productId: string, quantity: number) => void;
   onRemoveItem: (productId: string) => void;
   onCheckout: () => void;
@@ -18,6 +19,7 @@ export default function CartDrawer({
   isOpen,
   onClose,
   cart,
+  supportPhone = "0569315315",
   onUpdateQuantity,
   onRemoveItem,
   onCheckout,
@@ -25,6 +27,8 @@ export default function CartDrawer({
   onDismissAddedNotice,
 }: CartDrawerProps) {
   const listRef = useRef<HTMLDivElement | null>(null);
+  const displaySupportPhone = supportPhone.trim() || "0569315315";
+  const supportPhoneHref = `tel:${displaySupportPhone.replace(/[^0-9+]/g, "")}`;
 
   // Lock page scroll while the drawer is open and close it on Escape (top-most overlay only).
   useOverlay(isOpen, onClose);
@@ -204,7 +208,7 @@ export default function CartDrawer({
               <div className="text-[11px] text-[#153020] flex items-start space-x-2 bg-[#eadecc]/30 px-3 py-2.5 rounded-lg border border-[#dfd4c0] leading-relaxed font-sans font-medium">
                 <Truck className="w-4 h-4 text-[#8f2d24] shrink-0 mt-0.5" />
                 <span>
-                  Phí giao hàng thay đổi tuỳ thuộc vào trọng lượng sản phẩm, vui lòng chờ xác nhận phí giao hàng từ <strong>Thảo Dược Hương Vũ</strong> hoặc liên hệ Số điện thoại <a href="tel:0569315315" className="font-bold text-[#8f2d24] hover:underline">0569315315</a> để biết được thông tin nhanh nhất.
+                  Phí giao hàng thay đổi tuỳ thuộc vào trọng lượng sản phẩm, vui lòng chờ xác nhận phí giao hàng từ <strong>Thảo Dược Hương Vũ</strong> hoặc liên hệ Số điện thoại <a href={supportPhoneHref} className="font-bold text-[#8f2d24] hover:underline">{displaySupportPhone}</a> để biết được thông tin nhanh nhất.
                 </span>
               </div>
 

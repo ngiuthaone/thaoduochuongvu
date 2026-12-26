@@ -11,6 +11,8 @@ type MaybePromise<T = void | boolean> = T | Promise<T>;
 interface AdminPanelProps {
   isOpen: boolean;
   onClose: () => void;
+  variant?: "drawer" | "page";
+  syncData: () => Promise<boolean>;
   products: Product[];
   setProducts: (products: Product[]) => MaybePromise;
   orders: OrderDetails[];
@@ -30,6 +32,8 @@ interface AdminPanelProps {
 export default function AdminPanel({
   isOpen,
   onClose,
+  variant = "drawer",
+  syncData,
   products,
   setProducts,
   orders,
@@ -430,6 +434,11 @@ export default function AdminPanel({
       return true;
     } catch (error) {
       console.error("Không thể lưu thay đổi quản trị:", error);
+      const message = error instanceof Error ? error.message : "";
+      if (/Phiên quản trị đã hết hạn|401/.test(message)) {
+        setIsAuthenticated(false);
+        setAuthError("Phiên quản trị đã hết hạn. Vui lòng đăng nhập lại.");
+      }
       return false;
     } finally {
       setIsSavingAdminChange(false);
@@ -453,6 +462,15 @@ export default function AdminPanel({
 
       if (!response.ok) {
         throw new Error("Invalid credentials");
+      }
+
+      // Load the full admin dataset before unlocking the panel so orders,
+      // consultations and canonical image URLs are never edited from the
+      // public (redacted) response.
+      const synced = await syncData();
+      if (!synced) {
+        setAuthError("Đăng nhập thành công nhưng chưa tải được dữ liệu quản trị. Vui lòng thử lại.");
+        return;
       }
 
       setIsAuthenticated(true);
@@ -831,12 +849,16 @@ export default function AdminPanel({
     });
   };
 
-  const handleClose = () => {
+  const handleClose = async () => {
     if (isAuthenticated) {
-      void fetch("/api/admin/logout", {
-        method: "POST",
-        credentials: "same-origin",
-      });
+      try {
+        await fetch("/api/admin/logout", {
+          method: "POST",
+          credentials: "same-origin",
+        });
+      } catch (error) {
+        console.error("Admin logout failed:", error);
+      }
     }
     setIsAuthenticated(false);
     onClose();
@@ -930,6 +952,10 @@ export default function AdminPanel({
 
   const productSalesList = Object.values(productSalesMap)
     .sort((a, b) => b.revenue - a.revenue);
+
+  const filteredProductSales = productSalesList.filter((item) =>
+    item.name.toLowerCase().includes(dashSearchProd.trim().toLowerCase())
+  );
 
   const totalUnitsSold = productSalesList.reduce((sum, item) => sum + item.quantity, 0);
 
@@ -1044,15 +1070,23 @@ export default function AdminPanel({
   });
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden flex items-stretch">
-      {/* Dark backdrop */}
-      <div 
-        className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity"
-        onClick={handleClose}
-      />
+    <div
+      className={
+        variant === "page"
+          ? "flex h-dvh w-full items-stretch"
+          : "fixed inset-0 z-50 overflow-hidden flex items-stretch"
+      }
+    >
+      {/* Dark backdrop (only when opened as a drawer over the storefront) */}
+      {variant !== "page" && (
+        <div 
+          className="fixed inset-0 bg-black/70 backdrop-blur-sm transition-opacity"
+          onClick={handleClose}
+        />
+      )}
 
-      {/* Admin Panel container slide-right */}
-      <div className="relative w-full max-w-5xl bg-[#faf8f4] border-l border-[#dfd4c0] flex flex-col h-dvh sm:h-full ml-auto shadow-2xl z-10 animate-fade-in text-slate-800">
+      {/* Admin Panel container */}
+      <div className={`relative w-full bg-[#faf8f4] border-l border-[#dfd4c0] flex flex-col h-full animate-fade-in text-slate-800 ${variant === "page" ? "" : "max-w-5xl ml-auto shadow-2xl z-10"}`}>
         
         {/* Header Block */}
         <div className="px-3 sm:px-5 py-3 sm:py-4 bg-[#153020] text-white flex items-center justify-between shadow-md gap-3">
@@ -1653,6 +1687,10 @@ export default function AdminPanel({
                       <div className="text-center py-8 bg-[#fbf9f5] border border-dashed border-[#dfd4c0] rounded-xl text-slate-400 text-xs italic font-sans">
                         Chưa ghi nhận sản lượng xuất bán nào tương ứng bộ lọc hiện tại.
                       </div>
+                    ) : filteredProductSales.length === 0 ? (
+                      <div className="text-center py-8 bg-[#fbf9f5] border border-dashed border-[#dfd4c0] rounded-xl text-slate-400 text-xs italic font-sans">
+                        Không tìm thấy sản phẩm phù hợp với từ khóa “{dashSearchProd.trim()}”.
+                      </div>
                     ) : (
                       <div className="overflow-x-auto rounded-xl border border-[#dfd4c0]/50">
                         <table className="w-full text-left border-collapse text-xs font-sans">
@@ -1667,9 +1705,7 @@ export default function AdminPanel({
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[#dfd4c0]/30">
-                            {productSalesList
-                              .filter(item => item.name.toLowerCase().includes(dashSearchProd.toLowerCase()))
-                              .map((item, idx) => {
+                            {filteredProductSales.map((item, idx) => {
                                 const contributionPercent = Math.round((item.revenue / (totalRevenue || 1)) * 100);
                                 return (
                                   <tr key={idx} className="hover:bg-[#fcfbf9]/80 transition-colors">

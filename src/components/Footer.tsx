@@ -246,8 +246,8 @@ export default function Footer({ onNavigate, contactData, onAddConsultation }: F
             <div className="h-0.5 w-6 bg-[#d4af37] mx-auto md:mx-0 rounded" />
             <p className="text-xs text-slate-400 leading-relaxed text-center md:text-left font-sans font-light">
               Để lại Số điện thoại để nhận được tư vấn nhanh nhất hoặc liên hệ số điện thoại{" "}
-              <a href="tel:0569315315" className="text-yellow-400 font-bold hover:underline font-mono">
-                0569315315
+              <a href={`tel:${supportPhone.replace(/[^0-9+]/g, "")}`} className="text-yellow-400 font-bold hover:underline font-mono">
+                {supportPhone}
               </a>
             </p>
             <div className="space-y-2">

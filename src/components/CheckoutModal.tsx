@@ -8,6 +8,7 @@ interface CheckoutModalProps {
   isOpen: boolean;
   onClose: () => void;
   cart: CartItem[];
+  supportPhone?: string;
   onOrderSuccess: (orderId: string, orderDetails: OrderDetails) => void;
   clearCart: () => void;
 }
@@ -17,9 +18,12 @@ const normalizePhone = (value: string) => value.replace(/[\s.\-()]/g, "");
 function CheckoutModalContent({
   onClose,
   cart,
+  supportPhone = "0569315315",
   onOrderSuccess,
   clearCart,
 }: Omit<CheckoutModalProps, "isOpen">) {
+  const displaySupportPhone = supportPhone.trim() || "0569315315";
+  const supportPhoneHref = `tel:${displaySupportPhone.replace(/[^0-9+]/g, "")}`;
   const [fullName, setFullName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [address, setAddress] = useState("");
@@ -293,7 +297,7 @@ function CheckoutModalContent({
                   <div className="flex items-start space-x-2">
                     <Truck className="w-4 h-4 text-[#8f2d24] shrink-0 mt-0.5" />
                     <span>
-                      Phí giao hàng thay đổi tuỳ thuộc vào trọng lượng sản phẩm, vui lòng chờ xác nhận phí giao hàng từ <strong>Thảo Dược Hương Vũ</strong> hoặc liên hệ Số điện thoại <a href="tel:0569315315" className="font-bold text-[#8f2d24] hover:underline">0569315315</a> để biết được thông tin nhanh nhất.
+                      Phí giao hàng thay đổi tuỳ thuộc vào trọng lượng sản phẩm, vui lòng chờ xác nhận phí giao hàng từ <strong>Thảo Dược Hương Vũ</strong> hoặc liên hệ Số điện thoại <a href={supportPhoneHref} className="font-bold text-[#8f2d24] hover:underline">{displaySupportPhone}</a> để biết được thông tin nhanh nhất.
                     </span>
                   </div>
                 </div>
